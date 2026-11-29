@@ -175,3 +175,78 @@ carries its own pair) all have them.
 cover the canvas or the cards); solve both together in the 12.3 art pass or
 after a playtest.
 **Outcome:** fixed in unit 12b with O-18 (see there).
+
+### O-23 — Envelope flap doesn't match the body's profile
+**Spotted:** 2026-11-29, first family game (13.2), reported by Joshua
+**Why it matters:** the flap's outline doesn't meet the envelope body, leaving
+a triangular gap on the left and right. Either the flap needs a rectangular
+section at the top so its edges drop to meet the body, or the body's inner
+edge should slope up to the top instead of having a rectangular open section.
+**Not doing yet because:** being fixed now (13.3).
+**Outcome:** fixed in stage 13.3 (2026-11-29), with the owner's first option.
+The flap (`.envelope-flap`, game.css) is now a pentagon on the same box as
+the pocket: straight down the sides to 30% of the height, where the
+pocket's sides end, then the pocket's own V to 62% (1px past it, so the
+two anti-aliased edges never leave a hairline), with its own ink border
+and rounded top corners. Held, the hinge corners on both sides of the fold
+go square, so the folded flap stands on the envelope's top edge at its
+full width with no notch. The mini envelope uses the same shape (its old
+shorter 52% flap is gone). The pocket and the held letter are unchanged,
+so display.spec's "letter clears the pocket" check still holds. E2E
+`test/e2e/envelope.spec.ts` samples screenshots, light and dark, at
+412×915, 320×568 and 844×390, on the briefing and the mini envelope:
+points just above the V are flap-coloured, just below it pocket-coloured,
+and the formerly gappy corners are flap; held, the folded flap's box
+matches the envelope's width and top edge and its sides are flap-coloured
+beside the letter. It fails on the old code (white letter and the dark
+back showing above the V).
+
+### O-24 — Mini envelope's letter pops up half off-screen on phones
+**Spotted:** 2026-11-29, first family game (13.2), reported by Joshua
+**Why it matters:** after the round starts, holding the small envelope at the
+side of the screen opens its letter partly off the edge of a phone screen, so
+the word is half cut off.
+**Not doing yet because:** being fixed now (13.3).
+**Outcome:** fixed in stage 13.3 (2026-11-29). Cause: the mini's letter was
+`position: fixed` inside the envelope, and the held envelope's own
+`filter: drop-shadow` (art.css) makes it the containing block for fixed
+descendants, so the 22rem letter centred on the 4rem tab, wherever the tab
+sat. The held mini letter is now portalled to `<body>` (`createPortal` in
+`Envelope.tsx`, `.envelope-letter-overlay` in game.css): centred in the
+viewport, at most the viewport less 1rem a side in both directions, and
+still rendered only while held (the closed markup is unchanged and the
+same for every role). E2E `test/e2e/envelope.spec.ts` holds the mini with
+the deck's longest word and category swapped in ("first day of school",
+"Events & Holidays") at 360×640, 375×667, 390×844, 412×915, 320×568,
+568×320, 667×375 and 844×390, on the draw screen, the "drawing filed"
+screen and the judging screen: the letter and the word's text box lie
+inside the viewport, the word and category inside the letter, nothing
+scrolled or overflowing. On the old code it fails on every draw size and
+at the landscape sizes of the other two screens.
+
+### O-25 — The category badge truncates or splits mid-word
+**Spotted:** 2026-11-29, stage 13.3 (screenshots while fixing O-24)
+**Why it matters:** the faker plays from the category. On the draw screen
+at 412×915 "Activities" showed as "Activi…", at 320 wide it was cut to
+one letter, and judging at 568×320 wrapped it as "Activiti / es".
+**Not doing yet because:** fixed in the same pass, at the coordinator's
+request.
+**Outcome:** fixed in stage 13.3 (2026-11-29). `.category-name` (game.css)
+no longer ellipsizes or clamps: it wraps only between words (balanced),
+and as a flex item never shrinks below its longest word; the draw row's
+badge takes the leftover room but never less than that. The line clamps in
+polish.css and display.css are gone. On a narrow portrait phone (≤ 480px)
+and a short landscape one, the round screens' top rows show the label as
+the folder tab (formerly landscape only) with the name a size down; in the
+tightest rows (≤ 340px wide, or short landscape beside the tools button)
+the label is visually hidden (still read out), the name drops to
+`--text-sm` and the countdown is a size smaller, so the longest categories
+fit in two lines; on short landscape the top row keeps at least the tools
+button's height, so the vote column never slides up under that button
+(tools.spec). E2E `test/e2e/category.spec.ts` swaps in "Events &
+Holidays", "Weather & Seasons", "Around the House" and "Activities" on the
+briefing, draw, filed, slideshow, browse, unmask, guess (both roles) and
+judging screens at the eight phone sizes, and on the display at 1920×1080
+and 1280×720: no ellipsis or clamp, name and badge not scrolled, every word
+on one line, at most two lines, the name inside the badge and the badge
+inside the viewport. It fails on the old CSS on every screen.

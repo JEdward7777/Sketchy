@@ -45,7 +45,7 @@ Owner real-phone stages, collected as the run reaches them (none block the run):
 - `8.8` — on iOS Safari and Android Chrome: hold-to-reveal (no long-press menu; hides on release, app switch, lock), canvas never scrolls/zooms, strokes land under the finger, drawing submits on Done and at the deadline, landscape layout, long drawings don't lag (O-16).
 - `12.1.5` — narrator on real phones: iOS Safari (first briefing line plays after the Create tap), iOS installed PWA after lock/unlock + one tap, Android Chrome (new line cuts the old one), host Continue never hangs, wording sounds right (src/client/narrator/phrases.ts).
 - `12.5` — install the PWA on iOS and Android, then a full real-phone pass of every screen; also try the TV view (lobby link "Open on a TV or laptop") and judge the art (stamps, envelope nudge, disguise mark: playful, not babyish) and dark mode.
-- `13.1`/`13.2` — first family game on the deployed build; report findings.
+- More playtests welcome; report findings (13.2 played 2026-11-29, findings fixed).
 - Open owner questions: votes during a pause (0027 note), O-08, O-14, O-22 (should the TV narrate?), O-04 (room codes spelling words).
 
 To confirm or override when convenient (the run continues on these defaults):

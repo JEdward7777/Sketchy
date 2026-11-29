@@ -33,7 +33,23 @@
   background: var(--accent-2);
   color: var(--accent-2-ink);
 }
-.category-name { font-family: var(--font-display); font-size: var(--text-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/*
+ * The faker plays from the category, so it is never cut short (13.3): it
+ * wraps only between words (balanced over two lines when it must), and as a
+ * flex item it never shrinks below its longest word. Rows that are short
+ * of room fold the label into a folder icon instead (polish.css).
+ */
+.category-name {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: 1.1;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+  text-wrap: balance;
+  min-width: min-content;
+}
 
 .countdown {
   margin: 0;
@@ -173,19 +189,31 @@
 .envelope-hint { font-weight: 800; font-size: var(--text-sm); color: var(--envelope-ink); }
 
 .envelope-flap {
-  /* Inside the back's border, so the flap's corners never poke past the rounded edge. */
-  top: 3px;
-  left: 3px;
-  right: 3px;
-  height: 62%;
+  /*
+   * The flap is the pocket's exact complement (O-23): the same box as the
+   * front, its own ink border and rounded corners along the top, straight
+   * down the sides to where the pocket's sides end (30%), then the same V
+   * to the pocket's tip (62%). It reaches 1px past that V so the two
+   * anti-aliased edges never leave a hairline between them. Folded open it
+   * stands on the envelope's top edge at the envelope's full width.
+   */
+  inset: 0;
   z-index: 3;
   background: var(--envelope-flap);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  border: 3px solid var(--envelope-ink);
+  border-bottom: none;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  clip-path: polygon(0 0, 100% 0, 100% calc(30% + 1px), 50% calc(62% + 1px), 0 calc(30% + 1px));
   transform-origin: top center;
   transition: transform var(--dur-med) var(--ease-out);
 }
-/* Opened, the flap folds up behind the letter. */
-.envelope[data-open='true'] .envelope-flap { transform: rotateX(180deg); z-index: 0; }
+/*
+ * Opened, the flap folds up behind the letter. The hinge corners go square
+ * on both sides of the fold (the flap's and the back's), so the folded flap
+ * and the body share one straight edge with no notch at the corners.
+ */
+.envelope[data-open='true'] .envelope-flap { transform: rotateX(180deg); z-index: 0; border-radius: 0; }
+.envelope[data-open='true'] .envelope-back { border-top-left-radius: 0; border-top-right-radius: 0; }
 
 /* The mini envelope on the draw and waiting screens (8.3.2): the letter opens over the screen. */
 .envelope-mini {
@@ -198,24 +226,28 @@
 /* Too small for the stamp to read: the mini keeps the shape and the "Hold" label. */
 .envelope-mini .envelope-stamp { display: none; }
 .envelope-mini .envelope-hint { font-size: 0.75rem; }
-.envelope-mini .envelope-flap { top: 2px; left: 2px; right: 2px; height: 52%; }
 .envelope-mini .envelope-front { padding-bottom: 4%; gap: 0; }
 .envelope-mini .envelope-back,
-.envelope-mini .envelope-front { border-width: 2px; }
-.envelope-mini .envelope-letter { visibility: hidden; transition: none; }
-.envelope-mini[data-open='true'] .envelope-letter {
-  visibility: visible;
+.envelope-mini .envelope-front,
+.envelope-mini .envelope-flap { border-width: 2px; }
+/* The mini's letter is portalled to <body> while held (O-24): centred in the viewport, never past its edges. */
+.envelope-mini .envelope-letter { display: none; }
+.envelope-letter.envelope-letter-overlay {
   position: fixed;
-  left: 50%;
-  top: 50%;
-  right: auto;
+  inset: 0;
+  margin: auto;
   width: min(22rem, calc(100vw - 2rem));
-  height: auto;
-  transform: translate(-50%, -50%);
+  height: fit-content;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  transform: none;
+  transition: none;
   z-index: 50;
   box-shadow: 0 0 0 100vmax rgba(29, 27, 58, 0.55), var(--shadow-2);
   padding: var(--space-3) 0;
 }
+.envelope-letter-overlay .letter-category { overflow-wrap: anywhere; }
 
 .mini-envelope-row { display: flex; align-items: center; justify-content: center; gap: var(--space-3); }
 
@@ -279,7 +311,8 @@ html.draw-lock .screen {
 }
 .round-screen .draw-top { flex-wrap: wrap; }
 .draw-screen .draw-top { flex: none; flex-wrap: nowrap; }
-.draw-top .category-badge { flex: 1 1 auto; min-width: 0; }
+/* Takes the room left over, but never less than its longest word (13.3). */
+.draw-top .category-badge { flex: 1 1 0; min-width: min-content; }
 .draw-progress { font-size: var(--text-sm); font-weight: 700; white-space: nowrap; }
 @media (max-width: 420px) {
   .draw-screen .draw-progress { display: none; }

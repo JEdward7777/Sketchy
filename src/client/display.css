@@ -48,7 +48,6 @@ html.display-mode body { overflow: hidden; }
 .display-round { font-weight: 800; }
 .display-meta { display: flex; align-items: center; gap: var(--space-3); }
 .display-meta .category-badge { max-width: 24rem; }
-.display-meta .category-name { white-space: normal; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .display-code {
   font-family: var(--font-mono);
   font-weight: 900;

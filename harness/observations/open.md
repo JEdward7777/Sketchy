@@ -1,6 +1,6 @@
 # Open observations
 
-Next free id: **O-23**.
+Next free id: **O-26**.
 
 ### O-02 — Slideshow could replay each drawing being drawn
 **Spotted:** 2026-11-22, stage 0.7

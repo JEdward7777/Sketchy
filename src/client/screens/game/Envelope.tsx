@@ -9,10 +9,15 @@
  * taps (decision 0017).
  *
  * `size="mini"` is the one kept on the draw and waiting screens (8.3.2):
- * a small envelope tab; while held its letter opens over the screen.
+ * a small envelope tab; while held its letter opens over the screen. That
+ * letter is portalled to `<body>` (O-24): a `position: fixed` letter
+ * inside the envelope was laid out against the nearest ancestor with a
+ * filter, transform or containment (the held envelope's own drop shadow,
+ * for one), so it centred on the tab and ran off the side of a phone.
  */
 
 import { useEffect, useReducer, type KeyboardEvent, type PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
 import type { PrivateRound } from '../../../shared/core/views';
 import { CLOSED, envelopeLetter, envelopeReducer, isOpen } from '../../game/envelope-model';
 import { Fingerprint, WaxSeal } from '../../components/SpyArt';
@@ -99,7 +104,7 @@ export function Envelope({ round, size = 'full' }: { round: PrivateRound; size?:
     >
       <span className="envelope-back" aria-hidden="true" />
       <span className="envelope-letter" aria-live="polite">
-        {open ? <LetterBody round={round} /> : null}
+        {open && size === 'full' ? <LetterBody round={round} /> : null}
       </span>
       <span className="envelope-front" aria-hidden="true">
         <span className="envelope-postage">
@@ -113,6 +118,15 @@ export function Envelope({ round, size = 'full' }: { round: PrivateRound; size?:
       <span className="envelope-seal" aria-hidden="true">
         <WaxSeal />
       </span>
+      {/* The mini's letter, over the whole screen and only while held (O-24, 8.3.3). */}
+      {open && size === 'mini'
+        ? createPortal(
+            <span className="envelope-letter envelope-letter-overlay" aria-live="polite">
+              <LetterBody round={round} />
+            </span>,
+            document.body,
+          )
+        : null}
     </button>
   );
 }

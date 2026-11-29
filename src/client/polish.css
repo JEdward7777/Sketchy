@@ -150,19 +150,18 @@
   .evidence-screen .evidence-notices,
   .review-screen .evidence-top,
   .review-screen .evidence-notices { padding-right: var(--tools-room); }
-  /* The countdown keeps its size; a long category wraps to two short lines instead of losing its end. */
+  /* The top row is never shorter than the tools button beside it, so nothing below slides up under it (13.3). */
+  :is(.draw-top, .evidence-top) { min-height: var(--tap); }
+}
+/*
+ * Round screens' top rows on a narrow portrait phone or a short landscape
+ * one (13.3): the category's label becomes a small dossier tab and the name
+ * steps down a size, so the name keeps its room beside the countdown. It
+ * wraps between words, never inside one, and is never clamped (game.css).
+ */
+@media (max-width: 480px), (orientation: landscape) and (max-height: 540px) {
   :is(.draw-top, .evidence-top) .countdown { flex: none; }
-  :is(.draw-top, .evidence-top) .category-name {
-    font-size: var(--text-md);
-    line-height: 1.1;
-    white-space: normal;
-    overflow-wrap: break-word;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-  }
-  /* The category's label becomes a small dossier tab, so the name keeps its room beside the button. */
+  :is(.draw-top, .evidence-top) .category-name { font-size: var(--text-md); }
   :is(.draw-top, .evidence-top) .category-label {
     width: 1.75rem;
     height: 1.75rem;
@@ -171,6 +170,23 @@
     flex: none;
     background: var(--accent-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1b3a' stroke-width='2.4' stroke-linejoin='round'%3E%3Cpath d='M3 6h6l2 2h10v11H3z'/%3E%3C/svg%3E") center / 62% no-repeat;
   }
+}
+/* The tightest rows (a 320-wide phone's draw screen; a short landscape phone's top rows, beside the tools button) give the category two lines' room: a tighter badge with no label tab, and a smaller countdown. */
+@media (max-width: 340px), (orientation: landscape) and (max-height: 540px) {
+  :is(.draw-top, .evidence-top) .category-badge { gap: var(--space-1); padding-right: var(--space-2); }
+  :is(.draw-top, .evidence-top) .category-name { font-size: var(--text-sm); }
+  /* The label steps aside (still read out), leaving the pill to the name. */
+  :is(.draw-top, .evidence-top) .category-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :is(.draw-top, .evidence-top) .category-badge { padding-left: var(--space-2); }
+  :is(.draw-top, .evidence-top) .countdown { padding-inline: var(--space-2); }
+  :is(.draw-top, .evidence-top) .countdown-value { font-size: var(--text-lg); }
 }
 @keyframes tools-in { from { opacity: 0; transform: scale(0.8); } }
 @media (prefers-reduced-motion: reduce) {
