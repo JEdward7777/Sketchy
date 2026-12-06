@@ -3,9 +3,9 @@
 *Rewritten every session. Short by design — the plan holds the detail, the session
 files hold the history, and `reference/` holds everything that is simply true.*
 
-**Tree state**: git repo on `main`, public `JEdward7777/Sketchy`; phases 1–12 built, committed and deployed; only owner stages remain (phone checks and the playtest).
-**Active stage**: owner stages — 1.9.2, 4.11, 8.8, 12.1.5, 12.5, then phase 13 (playtest).
-**Next action**: wait for Joshua's phone checks and playtest findings, then scope them (13.3); no stop point, email Joshua before blocking (0021).
+**Tree state**: git repo on `main`, public `JEdward7777/Sketchy`; phases 1–12 and 14 built, committed and deployed (phase 14 = second playtest fixes, 9eb4d95, 2026-12-06); only owner stages remain.
+**Active stage**: owner stages — 1.9.2, 4.11, 8.8, 12.1.5, 12.5, 14.8 (next family game on the phase 14 build).
+**Next action**: wait for Joshua's next playtest findings (14.8), then scope them; no stop point, email Joshua before blocking (0021).
 **Live**: https://sketchy.hootowl7777-cloud.workers.dev — lobby (phase 4) deployed 2026-11-26; screens after start are placeholders.
 
 ## Settled so far
