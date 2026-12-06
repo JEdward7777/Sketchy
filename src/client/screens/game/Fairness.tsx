@@ -21,7 +21,7 @@ import { formatSeconds, secondsShown } from '../../game/countdown';
 import { agentsText, onDeckText, pauseDarkPlayers, pauseView } from '../../game/fairness-model';
 import { useServerNow } from '../../game/use-now';
 import { canRemove } from '../../lobby/lobby-model';
-import { ClaimHost, RejoinRequests } from '../RoomParts';
+import { ClaimHost, RejoinRequests, RemoveButton } from '../RoomParts';
 import { EndGame } from '../HostMenu';
 import type { ScreenProps } from './ResultsParts';
 
@@ -97,11 +97,7 @@ export function PauseScreen({ state, you, snap, conn }: ScreenProps) {
                   <li key={p.id}>
                     {/* The heading already says they went dark: no status tag on these chips. */}
                     <PlayerChip player={p} isHost={p.id === state.hostId} isYou={p.id === you} statusTag={false}>
-                      {isHost && canRemove(p) ? (
-                        <Button variant="danger" className="btn-small" onClick={() => conn.send({ type: 'host:remove', playerId: p.id })} aria-label={`Remove ${p.name}`}>
-                          Remove
-                        </Button>
-                      ) : null}
+                      {isHost && canRemove(p, state.hostId) ? <RemoveButton player={p} conn={conn} /> : null}
                     </PlayerChip>
                   </li>
                 ))}

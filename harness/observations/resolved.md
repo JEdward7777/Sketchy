@@ -1,5 +1,55 @@
 # Resolved observations
 
+### O-28 — The draw screen's countdown digits clip at about 500 px portrait
+**Spotted:** 2026-12-06, phase 14 review round 5 (screenshot at 500×900)
+**Why it matters:** between the 420 px rule that hides `.draw-progress`
+and the width where the top row has room, the row holds a full-size
+category ("CATEGORY Activities"), "0 of 4 filed", the countdown and the
+mini envelope without wrapping; at 500×900 the countdown pill is squeezed
+and "1:29" is cut at both edges. Not caused by phase 14 (the read-aloud
+button is in the tool row on every portrait screen now) and not checked by
+any layout test at that width.
+**Not doing yet because:** out of phase 14's scope; a fix would hide
+`.draw-progress` or use the compact category tab up to about 560 px, with
+a countdown-not-clipped assertion added to the layout E2E.
+**Outcome:** fixed in phase 14 review round 7 (2026-12-06), recorded under
+stage 14.4. The draw screen's countdown never shrinks; the progress wraps
+onto two short lines ("2 of 4" / "filed") instead of squeezing the row;
+up to 560 px the category's label folds into the folder tab so its longest
+word fits. `test/e2e/draw-sweep.ts` now sweeps every category in the deck
+on the host's and an agent's draw screens over 26 viewports (430×932,
+412×915, 481×540, 500×900 and 340×340 included); with the fix removed it
+fails at 430×932, 481×540 and 500×900.
+
+### O-27 — E2E DOM secrecy scan flags the ⓘ button when the word is "rule"
+**Spotted:** 2026-12-06, phase 14 review round 1 (full E2E run)
+**Why it matters:** `assertDomSecret` (test/e2e/fairness-helpers.ts) fails
+any DOM string that `isBareWord` matches, plurals included, with no
+exemption for interface text. The deck has the word "rule", and the
+rules button's `aria-label="Rules"` (since phase 12) then reads as a leak:
+`fairness-drops.spec.ts` 11.7.1 failed once with "DOM shows the word:
+Rules" and passed on two reruns (the word is dealt at random). It is a
+false positive, not a leak, but it makes the leg flaky for 1 word in 400.
+**Not doing yet because:** loosening a secrecy check deserves its own
+review. Options: let a bare-word match pass when the string is a whole
+literal of the client source *and* the faker's DOM shows it too (as
+round.spec.ts already does), or skip "rule"/"rules" in the scripted
+deck the E2E uses.
+**Outcome:** fixed in phase 14 review round 2 (2026-12-06). A bare-word
+match now fails unless the string is fixed interface text, by two tests
+together: a whole literal of the client source *and* shown by a control page
+that never knew the word (`bareWordLeak` in test/e2e/secrecy-helpers.ts).
+`assertDomSecret` takes control pages (the faker's or a waiting late
+joiner's) and always adds an unjoined page opened in the same room;
+evidence.spec and results.spec use the faker's own strings as the control.
+The word rendered from data is never a source literal, so it still fails.
+`test/e2e/secrecy-scan.spec.ts` runs the scan with the word "rule" over a
+real room page (passes) and with "rule" injected into it (fails).
+Review round 3: a page never vouches for itself. Each scanned page's
+control is the unjoined guest page plus the other control pages (the
+faker's own page in evidence/results gets the guest page only); the same
+spec shows a page passed as its own control still fails on "dark".
+
 ### O-01 — `plan.mjs --check` does not check that a `dropped` stage has notes
 **Spotted:** 2026-11-22, stage 0.7
 **Why it matters:** the earlier `plan/README.md` listed "a `dropped` stage has

@@ -14,6 +14,8 @@
   place-items: center;
   border-radius: var(--radius-pill);
 }
+/* styles.css's `.btn` comes after this file and would give an icon button its text padding, pushing the glyph off centre. */
+.btn.icon-btn { padding: 0; }
 .icon-btn[aria-pressed='true'] { background: var(--accent-2); color: var(--accent-2-ink); border-color: transparent; }
 .icon-glyph {
   display: inline-grid;
@@ -159,6 +161,18 @@
  * steps down a size, so the name keeps its room beside the countdown. It
  * wraps between words, never inside one, and is never clamped (game.css).
  */
+/* The draw screen's top row also holds the progress and the mini envelope, so its label folds up to 560 px (O-28). */
+@media (max-width: 560px) {
+  .draw-screen .draw-top .category-name { font-size: var(--text-md); }
+  .draw-screen .draw-top .category-label {
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    font-size: 0;
+    flex: none;
+    background: var(--accent-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1b3a' stroke-width='2.4' stroke-linejoin='round'%3E%3Cpath d='M3 6h6l2 2h10v11H3z'/%3E%3C/svg%3E") center / 62% no-repeat;
+  }
+}
 @media (max-width: 480px), (orientation: landscape) and (max-height: 540px) {
   :is(.draw-top, .evidence-top) .countdown { flex: none; }
   :is(.draw-top, .evidence-top) .category-name { font-size: var(--text-md); }
@@ -191,4 +205,27 @@
 @keyframes tools-in { from { opacity: 0; transform: scale(0.8); } }
 @media (prefers-reduced-motion: reduce) {
   .room-header-end { animation: none !important; }
+}
+
+/* 0032 item 6: the header's room code is a button that shows the join QR; it should look tappable. */
+.tag-code {
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 800;
+  color: var(--ink);
+  min-height: 2rem;
+  cursor: pointer;
+  border-style: dashed;
+  border-color: var(--ink-soft);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  touch-action: manipulation;
+}
+.tag-code:hover { background: var(--surface-2); }
+.tag-code:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.code-dialog { width: min(calc(100vw - 2 * var(--space-4)), 24rem); overflow: auto; }
+.code-dialog-body { align-items: stretch; }
+@media (orientation: landscape) and (max-height: 540px) {
+  /* A short landscape phone: the QR shrinks to fit the height. */
+  .code-dialog .qr svg { width: min(176px, 40dvh); height: auto; }
 }

@@ -28,7 +28,7 @@ import {
 } from './room-policy';
 import { deliverDrawings } from './room-drawings';
 import { RoomStore, type PendingDeal, type Stored } from './room-store';
-import { applyBinds, deliver, reconcile, type Binds } from './room-sockets';
+import { applyBinds, deliver, kick, reconcile, type Binds } from './room-sockets';
 import { attachmentOf, closeSocket, isLive, send, sendRaw, setAttachment } from './sockets';
 import { wordSource, type DealtWord } from './words';
 
@@ -55,6 +55,8 @@ interface Pending {
   readonly binds: Map<string, string>;
   readonly writes: ({ kind: 'store'; key: string; roundNo: number; strokes: readonly WireStroke[] } | { kind: 'clear'; roundNo: number })[];
   readonly sends: { conn: string; msg: ServerMessage }[];
+  /** Players the host removed (`kick`): their sockets are told and closed after the frames. */
+  readonly kicks: Set<string>;
 }
 
 /**
@@ -271,7 +273,7 @@ export class RoomDO extends DurableObject<Env> {
     let deal: PendingDeal | null = stored.deal;
     let askDeal = false;
     let expired = false;
-    const pending: Pending = { binds: new Map(), writes: [], sends: [] };
+    const pending: Pending = { binds: new Map(), writes: [], sends: [], kicks: new Set() };
     const queue = this.inputsFor(event, state);
     for (let i = 0; i < queue.length && !expired; i++) {
       if (i >= MAX_INPUTS_PER_EVENT) throw new Error(`more than ${MAX_INPUTS_PER_EVENT} inputs in one event`);
@@ -301,6 +303,9 @@ export class RoomDO extends DurableObject<Env> {
           case 'clearDrawings':
             pending.writes.push({ kind: 'clear', roundNo: e.roundNo });
             break;
+          case 'kick':
+            pending.kicks.add(e.player);
+            break;
           case 'expireRoom':
             expired = true;
             break;
@@ -329,6 +334,7 @@ export class RoomDO extends DurableObject<Env> {
     const replaced = applyBinds(this.ctx.getWebSockets(), pending.binds);
     deliver(this.ctx.getWebSockets(), before, state, boundBefore, pending.sends, replaced);
     deliverDrawings(this.ctx.getWebSockets(), state, this.store);
+    kick(this.ctx.getWebSockets(), pending.kicks);
     await this.arm(next);
 
     if (askDeal && deal && dealsLeft > 0) await this.deal(deal, dealsLeft - 1);

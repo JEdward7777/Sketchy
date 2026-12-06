@@ -31,6 +31,20 @@ export function isBareWord(s: string, word: string): boolean {
 }
 
 /**
+ * A DOM string that leaks the word by being nothing but it (`isBareWord`),
+ * unless it is fixed interface text (O-27): a whole literal of the client
+ * source *and* shown by a control page that never knew the word (the
+ * faker's, a waiting late joiner's, or an unjoined page in the room). Both
+ * are needed: a literal alone could be a word-derived string that happens
+ * to equal one; a control's string alone could be data. So the ⓘ button's
+ * "Rules" passes when the word is "rule", and the word rendered from data
+ * never does, since no control page has it.
+ */
+export function bareWordLeak(s: string, word: string, control: ReadonlySet<string>): boolean {
+  return isBareWord(s, word) && !(isWholeLiteral(s) && control.has(s));
+}
+
+/**
  * A whole literal in the client source: the trimmed string quoted (`'…'`, `"…"`, a template), or a whole JSX
  * text run (right after a `>` or `}` and ending the line or before `<`/`{`). A word that only coincides with
  * interface text ("change") passes this way; a word interpolated from data never does.

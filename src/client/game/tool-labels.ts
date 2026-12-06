@@ -4,6 +4,6 @@
  * test/unit/client/stroke-capture.test.ts checks the lengths match.
  */
 
-export const PALETTE_LABELS = ['Eraser', 'Black', 'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple', 'Brown'] as const;
+export const PALETTE_LABELS = ['Eraser', 'Black', 'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple', 'Brown', 'Pink'] as const;
 
 export const SIZE_LABELS = ['Fine', 'Medium', 'Bold'] as const;

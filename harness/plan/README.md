@@ -22,6 +22,7 @@ rollup rather than reading them all.
 | 11 | Fairness UI: removal, late joiners, pause, cancel, multi-context e2e | [`11-fairness-ui.md`](11-fairness-ui.md) |
 | 12 | Polish: narrator with iOS priming, rules sheet, spy art, big screen | [`12-polish.md`](12-polish.md) |
 | 13 | Playtest: real phones, real people (owner's) | [`13-playtest.md`](13-playtest.md) |
+| 14 | Second playtest fixes: pink, TV without a seat, read-aloud card, host removes anyone | [`14-playtest-two.md`](14-playtest-two.md) |
 
 Each phase is one ratchet run unit (`../pipeline/ratchet.md`): implemented,
 reviewed until a fresh review is quiet, second-model gated only when Fable

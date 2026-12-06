@@ -20,8 +20,10 @@ export const BACKGROUND_COLOR = '#ffffff';
 
 /**
  * Stroke colors by index. Index `ERASER_COLOR` is the background, so an
- * eraser stroke is an ordinary stroke in that color; the other eight are the
- * ink colors (§9 "about 8 colors").
+ * eraser stroke is an ordinary stroke in that color; the other nine are the
+ * ink colors (§9 "about 8 colors", plus pink from decision 0032 item 1).
+ * Only ever append: a stroke's color is its index, so reordering would
+ * recolor every drawing already sent.
  */
 export const PALETTE = [
   BACKGROUND_COLOR, // eraser
@@ -33,6 +35,7 @@ export const PALETTE = [
   '#1e88e5', // blue
   '#8e24aa', // purple
   '#8d6e63', // brown
+  '#f06292', // pink (0032 item 1, appended so earlier indices keep their colors)
 ] as const;
 export const ERASER_COLOR = 0;
 

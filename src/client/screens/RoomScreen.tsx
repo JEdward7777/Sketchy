@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { RoomCodeButton } from '../components/RoomCodeButton';
 import { RoomTools } from '../components/RoomTools';
 import { ToolsGlyph } from '../components/SpyArt';
 import { HOLD_EXEMPT_ATTR } from '../game/hold-throttle';
@@ -65,11 +66,7 @@ function Header({ code, inert, isHost, children }: { code: string; inert: boolea
       <span className="row room-header-end" id="room-header-tools">
         {children}
         <RoomTools isHost={isHost} />
-        <span className="tag" data-testid="header-code">
-          {/* Narrow phones drop the word "Room" so the controls stay on one row (polish.css). */}
-          <span className="tag-room">Room </span>
-          {code}
-        </span>
+        <RoomCodeButton code={code} />
       </span>
     </header>
   );
@@ -89,6 +86,14 @@ export function RoomScreen({ code, onLeave }: { code: string; onLeave: (notice: 
       <Panel title="You're on another device" testId="replaced">
         <p className="muted">Your agent is now active in another tab or on another phone.</p>
         <Button wide onClick={() => conn.takeOver()}>Play here instead</Button>
+      </Panel>
+    );
+  } else if (snap.status === 'removed') {
+    // 0032 item 5: the connection does not come back on its own; Rejoin is the 0019 return.
+    body = (
+      <Panel title="You're off the mission" testId="removed">
+        <p className="muted">The host removed you from the mission. Your score is kept on file if you come back.</p>
+        <Button wide onClick={() => conn.comeBack()} data-testid="removed-rejoin">Rejoin</Button>
       </Panel>
     );
   } else if (snap.status === 'version') {

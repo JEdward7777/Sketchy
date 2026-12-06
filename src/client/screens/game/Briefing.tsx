@@ -15,6 +15,7 @@ import { useFlash } from '../use-flash';
 import { useHostHold } from '../../game/use-now';
 import { AutoContinueButton } from './AutoContinue';
 import { Envelope } from './Envelope';
+import { ReadAloud } from './ReadAloud';
 import { FairnessNotices } from './Fairness';
 import { CategoryBadge, Countdown } from './RoundParts';
 
@@ -51,6 +52,11 @@ export function Briefing({ state, you, snap, conn }: { state: PublicState; you: 
         <>
           <div className="envelope-stage">
             <Envelope round={round} />
+          </div>
+          {/* 0032 item 4: the same button for every player, faker included. */}
+          <div className="row center-row read-aloud-row">
+            <ReadAloud round={round} />
+            <span className="muted">Tap to hear your card</span>
           </div>
           <p className="muted center">Press and hold the envelope to read it. Let go and it seals itself.</p>
         </>

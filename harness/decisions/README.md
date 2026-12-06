@@ -57,3 +57,4 @@ implementation detail — that belongs in code comments.
 | [0029](0029-deck-orders-from-csprng.md) | Deck orders come from a CSPRNG and are stored, not seeded (amends SPEC §6) | accepted |
 | [0030](0030-drawings-over-websocket.md) | Drawings go out as one `drawing` WebSocket frame per card, from the slideshow on; no chunking | accepted |
 | [0031](0031-stroke-safety-limit-one-megabyte.md) | The stroke safety limit is 1 MB, set by memory, not storage | accepted |
+| [0032](0032-second-playtest-changes.md) | Second playtest: pink ink, TV without a seat, read-aloud card, host removes anyone, reshow QR, leave at the end | accepted |

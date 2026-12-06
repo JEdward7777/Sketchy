@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { createRoom, assertFakerDomClean, domStrings, hasWord, join, recordFrames, shot, stringValues, type Frames } from './round-helpers';
-import { isBareWord, isWholeLiteral } from './secrecy-helpers';
+import { guestStrings } from './fairness-helpers';
+import { bareWordLeak, isWholeLiteral } from './secrecy-helpers';
 
 /**
  * Phase 10 (plan 10 Verification): three contexts play a whole game (1
@@ -393,6 +394,8 @@ test('results: unmask, guess, judging, round results, podium, Save my drawing, P
     expect(host.frames.sent.filter((m) => m.type === 'host:next').at(-1)).toEqual({ type: 'host:next', seq: finalSeq });
 
     // ---- secrecy ----
+    // Fixed room chrome from an unjoined page: the control for the faker's own page, which never vouches for itself.
+    const guest = new Set(await guestStrings(host.page));
     for (const [i, r] of rounds.entries()) {
       // The faker's frames up to the state that resolved the guess never carry the word (`code` excepted, as in phase 9).
       const recv = r.faker.frames.received;
@@ -405,11 +408,12 @@ test('results: unmask, guess, judging, round results, podium, Save my drawing, P
       const fakerStrings = new Set(r.samples.get(r.faker)!.flat());
       const otherRounds = new Set(rounds.filter((q) => q !== r).flatMap((q) => [...q.samples.values()].flat(2)));
       for (const p of agents) {
+        const control = p === r.faker ? guest : new Set([...fakerStrings, ...guest]);
         for (const strings of r.samples.get(p)!) {
           for (const s of strings) {
             expect(s.includes('You are the faker'), `${p.name} shows the faker line`).toBe(false);
             if (!hasWord(s, r.word)) continue;
-            expect(isBareWord(s, r.word), `${p.name} round ${i + 1} shows the bare word: "${s}"`).toBe(false);
+            expect(bareWordLeak(s, r.word, control), `${p.name} round ${i + 1} shows the bare word: "${s}"`).toBe(false);
             expect(fakerStrings.has(s) || otherRounds.has(s) || isWholeLiteral(s), `${p.name} round ${i + 1} shows the word in "${s}"`).toBe(true);
           }
         }

@@ -4,7 +4,7 @@
  * automatically"). Pure, so the unit leg can pin it.
  */
 
-import { CLOSE_NO_ROOM, CLOSE_REPLACED, CLOSE_VERSION_MISMATCH, type ErrorCode } from '../../shared/protocol';
+import { CLOSE_NO_ROOM, CLOSE_REMOVED, CLOSE_REPLACED, CLOSE_VERSION_MISMATCH, type ErrorCode } from '../../shared/protocol';
 
 /** First retry delay; doubles per failed attempt up to the cap in force. */
 export const RECONNECT_BASE_MS = 500;
@@ -55,11 +55,11 @@ export function reconnectDelay(attempt: number, sinceDropMs: number, random: () 
 }
 
 /** Why a socket ended for good; null while the client should keep trying. */
-export type Terminal = 'replaced' | 'no_room' | 'version';
+export type Terminal = 'replaced' | 'no_room' | 'version' | 'removed';
 
 /** The terminal reason a server error code carries, if any (protocol.md "Errors"). */
 export function terminalForError(code: ErrorCode): Terminal | null {
-  if (code === 'replaced' || code === 'no_room' || code === 'version') return code;
+  if (code === 'replaced' || code === 'no_room' || code === 'version' || code === 'removed') return code;
   return null;
 }
 
@@ -74,6 +74,10 @@ export function terminalForClose(closeCode: number): Terminal | null {
       return 'no_room';
     case CLOSE_VERSION_MISMATCH:
       return 'version';
+    case CLOSE_REMOVED:
+      // The host removed this agent (0032 item 5): a reconnect would rejoin by
+      // token and quietly undo it. Coming back is the player's tap (`comeBack`).
+      return 'removed';
     default:
       return null;
   }

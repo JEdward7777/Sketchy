@@ -21,6 +21,7 @@ import { useFlash } from '../use-flash';
 import { DrawCanvas } from './DrawCanvas';
 import { DrawTools } from './DrawTools';
 import { Envelope } from './Envelope';
+import { ReadAloud } from './ReadAloud';
 import { FairnessNotices } from './Fairness';
 import { CategoryBadge, Countdown } from './RoundParts';
 
@@ -162,6 +163,7 @@ export function DrawPhase({ state, you, snap, conn }: { state: PublicState; you:
           <div className="mini-envelope-row">
             <span className="muted">Need another look?</span>
             <Envelope round={round} size="mini" />
+            <ReadAloud round={round} />
           </div>
         ) : null}
       </div>
@@ -173,7 +175,15 @@ export function DrawPhase({ state, you, snap, conn }: { state: PublicState; you:
       header={header}
       category={state.round?.category ?? null}
       countdown={<Countdown deadline={phase.endsAt} paused={state.paused} clock={snap.clock} label="Drawing time left" />}
-      envelope={round ? <Envelope round={round} size="mini" /> : null}
+      readAloud={round ? <ReadAloud round={round} place="tools" /> : null}
+      envelope={
+        round ? (
+          <>
+            <Envelope round={round} size="mini" />
+            <ReadAloud round={round} place="top" />
+          </>
+        ) : null
+      }
       capture={capture}
       tool={tool}
       setTool={setTool}
@@ -184,7 +194,13 @@ export function DrawPhase({ state, you, snap, conn }: { state: PublicState; you:
         setRefused(null);
         submit();
       }}
-      progress={`${state.round?.done.length ?? 0} of ${state.round?.roster.length ?? 0} filed`}
+      progress={
+        <>
+          {/* Two unbreakable halves, so a tight row wraps it onto two short lines instead of clipping it (O-28). */}
+          <span className="draw-progress-part">{`${state.round?.done.length ?? 0} of ${state.round?.roster.length ?? 0}`}</span>{' '}
+          <span className="draw-progress-part">filed</span>
+        </>
+      }
     />
   );
 }
@@ -194,6 +210,7 @@ function DrawingBoard({
   category,
   countdown,
   envelope,
+  readAloud,
   capture,
   tool,
   setTool,
@@ -207,6 +224,7 @@ function DrawingBoard({
   category: string | null;
   countdown: ReactNode;
   envelope: ReactNode;
+  readAloud: ReactNode;
   capture: StrokeCapture;
   tool: Tool;
   setTool: (t: Tool) => void;
@@ -214,7 +232,7 @@ function DrawingBoard({
   changed: () => void;
   refused: string | null;
   submit: () => void;
-  progress: string;
+  progress: ReactNode;
 }) {
   useDrawLock();
   return (
@@ -246,6 +264,7 @@ function DrawingBoard({
             changed();
           }}
           onDone={submit}
+          extra={readAloud}
         />
       </div>
     </div>

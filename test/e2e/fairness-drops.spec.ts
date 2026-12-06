@@ -84,7 +84,7 @@ test('11.7.1: a reload mid-draw returns the same player, score and envelope; a f
 
     for (const p of r2.seated) await p.page.getByTestId('draw-done').click();
     for (const p of agents) await expect(p.page.getByTestId('evidence')).toBeVisible({ timeout: 30_000 });
-    await assertDomSecret(agents.map((a) => a.page), r2.word);
+    await assertDomSecret(agents.map((a) => a.page), r2.word, r2.faker ? [r2.faker.page] : []);
     assertFramesSecret(agents);
   } finally {
     await closeAll(agents);
@@ -189,7 +189,7 @@ test('11.7.5: dropping below 3 pauses the round; a late joiner shows the restart
     await expect(late.page.getByTestId('on-deck')).toBeVisible();
     expect(lastPrivate(late.frames)!.round).toBeNull();
     expect(noScrub([...agents, late])).toBe(true);
-    await assertDomSecret([...rest, late].map((a) => a.page), r1.word);
+    await assertDomSecret([...rest, late].map((a) => a.page), r1.word, [late.page]);
     assertFramesSecret([...agents, late]);
   } finally {
     await tvCtx.close().catch(() => {});
@@ -226,6 +226,9 @@ test('0010: while the host is gone, a connected agent takes over; the new host c
     }
     await bea.page.setViewportSize(PIXEL_7);
     await tools.getByRole('button', { name: `Remove ${host.name}` }).click();
+    // One confirm tap (0032 item 5), after the confirm arms (REMOVE_CONFIRM_ARM_MS).
+    await tools.page().waitForTimeout(450);
+    await tools.getByRole('button', { name: `Yes, remove ${host.name}` }).click();
     await expect.poll(() => lastState(bea.frames).players.find((p) => p.id === host.id)!.removed).toBe(true);
     await expect(tools.locator(`[data-player="${host.id}"]`)).toHaveAttribute('data-state', 'removed');
     await tools.getByTestId('host-menu-close').click();

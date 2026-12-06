@@ -58,7 +58,7 @@ const {
 } = shared;
 
 // Assumptions, all stated as parameters.
-const COLORS = PALETTE.length; // SPEC §9: "about 8 colors", plus the eraser (background color) at index 0
+const COLORS = PALETTE.length; // SPEC §9: "about 8 colors" (nine since 0032 added pink), plus the eraser (background color) at index 0
 const SIZES = BRUSH_SIZES.length; // SPEC §9: "2-3 brush sizes"
 const RATES = [60, 120, 240]; // pointer samples per second while the pen is down
 const DRAW_SECONDS = 90; // Relaxed preset draw timer, SPEC §8 (the longest preset)

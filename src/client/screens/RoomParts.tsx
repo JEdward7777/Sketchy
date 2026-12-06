@@ -1,11 +1,13 @@
 /**
  * Pieces the lobby and the game screens share: the player list with
- * the host's Remove (§7), the 0010 claim-host control, and the host's
+ * the host's Remove (§7, any agent but the host since 0032 item 5, behind
+ * one confirm tap), the 0010 claim-host control, and the host's
  * admit/decline for mid-round "Rejoin as…" requests (0024).
  */
 
+import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import type { PublicState } from '../../shared/core/views';
+import type { PublicPlayer, PublicState } from '../../shared/core/views';
 import { PlayerChip } from '../components/PlayerChip';
 import { Button, Notice, Panel } from '../components/ui';
 import { displayUrl, isLoopbackOrigin, joinUrl } from '../lobby/join-url';
@@ -27,16 +29,55 @@ export function PlayerList({ state, you, conn, scores = false }: { state: Public
                   {p.score} {p.score === 1 ? 'pt' : 'pts'}
                 </span>
               ) : null}
-              {isHost && canRemove(p) ? (
-                <Button variant="danger" className="btn-small" onClick={() => conn.send({ type: 'host:remove', playerId: p.id })} aria-label={`Remove ${p.name}`}>
-                  Remove
-                </Button>
-              ) : null}
+              {isHost && canRemove(p, state.hostId) ? <RemoveButton player={p} conn={conn} /> : null}
             </PlayerChip>
           </li>
         ))}
       </ul>
     </Panel>
+  );
+}
+
+/** How long a fresh confirm ignores taps, so the second tap of a double tap never confirms (review round 1). */
+export const REMOVE_CONFIRM_ARM_MS = 400;
+
+/**
+ * The host's Remove for one agent, behind one confirm tap (0032 item 5):
+ * a connected agent can be removed too, so a stray tap must not kick
+ * someone mid-drawing. A double tap cannot get through: the actions are
+ * right-aligned, so "Keep", last and at least as wide (`.remove-slot`),
+ * covers the whole spot the Remove button had, with the confirm to its
+ * left; and the confirm ignores taps for `REMOVE_CONFIRM_ARM_MS` after it
+ * appears.
+ */
+export function RemoveButton({ player, conn }: { player: PublicPlayer; conn: RoomConnection }) {
+  const [shownAt, setShownAt] = useState<number | null>(null);
+  if (shownAt === null) {
+    return (
+      <Button variant="danger" className="btn-small remove-slot" onClick={() => setShownAt(performance.now())} aria-label={`Remove ${player.name}`} data-testid="remove-ask">
+        Remove
+      </Button>
+    );
+  }
+  return (
+    <span className="row remove-confirm" data-testid="remove-confirm">
+      <Button
+        variant="danger"
+        className="btn-small"
+        onClick={() => {
+          if (performance.now() - shownAt < REMOVE_CONFIRM_ARM_MS) return;
+          conn.send({ type: 'host:remove', playerId: player.id });
+          setShownAt(null);
+        }}
+        aria-label={`Yes, remove ${player.name}`}
+        data-testid="remove-yes"
+      >
+        Remove?
+      </Button>
+      <Button variant="ghost" className="btn-small remove-slot" onClick={() => setShownAt(null)} aria-label={`Keep ${player.name}`} data-testid="remove-no">
+        Keep
+      </Button>
+    </span>
   );
 }
 
@@ -80,7 +121,7 @@ export function RejoinRequests({ state, you, conn }: { state: PublicState; you: 
   );
 }
 
-function TvGlyph() {
+export function TvGlyph() {
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="2.5" y="4" width="19" height="13" rx="2" />

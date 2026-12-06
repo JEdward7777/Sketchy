@@ -34,13 +34,19 @@ interface Entry {
   readonly token: string;
   /** Client epoch ms of the last write. */
   readonly at: number;
+  /**
+   * The host removed this device's player (0032 item 5). Kept beside the
+   * token so a reload (iOS discards background tabs) does not rejoin by
+   * token and quietly undo the removal; only the Rejoin tap clears it.
+   */
+  readonly removed?: true;
 }
 
 function readEntry(raw: string | null): Entry | null {
   if (!raw) return null;
   try {
     const v = JSON.parse(raw) as Partial<Entry>;
-    if (typeof v.token === 'string' && v.token.length > 0 && typeof v.at === 'number') return { token: v.token, at: v.at };
+    if (typeof v.token === 'string' && v.token.length > 0 && typeof v.at === 'number') return { token: v.token, at: v.at, ...(v.removed === true ? { removed: true as const } : {}) };
   } catch {
     // Not ours, or corrupted: treated as absent.
   }
@@ -49,7 +55,12 @@ function readEntry(raw: string | null): Entry | null {
 
 export interface TokenStore {
   get(code: string): string | null;
+  /** Store a token; a new token is a fresh start, so it clears the removed marker. */
   set(code: string, token: string): void;
+  /** Whether the stored token's player was removed by the host (0032 item 5). */
+  isRemoved(code: string): boolean;
+  /** Mark (or unmark) the stored token as removed; no-op without a stored token. */
+  setRemoved(code: string, removed: boolean): void;
   clear(code: string): void;
   /** Remove tokens for rooms other than `keepCode` last written more than `TOKEN_MAX_AGE_MS` ago. */
   prune(keepCode: string): void;
@@ -69,6 +80,23 @@ export function tokenStore(storage: KeyValueStorage | null, now: () => number = 
         storage?.setItem(tokenKey(code), JSON.stringify({ token, at: now() } satisfies Entry));
       } catch {
         // Not persisted; the session still works until the page is closed.
+      }
+    },
+    isRemoved(code) {
+      try {
+        return readEntry(storage?.getItem(tokenKey(code)) ?? null)?.removed === true;
+      } catch {
+        return false;
+      }
+    },
+    setRemoved(code, removed) {
+      try {
+        const entry = readEntry(storage?.getItem(tokenKey(code)) ?? null);
+        if (!entry) return;
+        const next: Entry = removed ? { token: entry.token, at: now(), removed: true } : { token: entry.token, at: now() };
+        storage?.setItem(tokenKey(code), JSON.stringify(next));
+      } catch {
+        // Not persisted: this page still knows, a reload will not.
       }
     },
     clear(code) {

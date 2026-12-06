@@ -37,9 +37,9 @@ export function canClaimHost(state: PublicState, you: string | null): boolean {
   return !host || !host.connected;
 }
 
-/** The host may remove a player who is disconnected and not yet removed (`host:remove`). */
-export function canRemove(p: PublicPlayer): boolean {
-  return !p.connected && !p.removed;
+/** The host may remove any agent but themselves, connected or not, not yet removed (`host:remove`, 0032 item 5). */
+export function canRemove(p: PublicPlayer, hostId: string | null): boolean {
+  return p.id !== hostId && !p.removed;
 }
 
 /**

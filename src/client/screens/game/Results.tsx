@@ -17,6 +17,7 @@ import { useState, type CSSProperties } from 'react';
 import { Button, Notice, Panel } from '../../components/ui';
 import { podium, resultsContinueLabel, verdictOf, winnerLine, type PodiumEntry } from '../../game/results-model';
 import { useHostHold } from '../../game/use-now';
+import { navigate } from '../../router';
 import { playerColorVar } from '../../theme/player-colors';
 import { AutoContinueButton } from './AutoContinue';
 import { Badge } from './EvidenceParts';
@@ -161,20 +162,45 @@ export function FinalResults(props: ScreenProps) {
         </Panel>
       ) : null}
       <SaveDrawing state={state} you={you} snap={snap} />
-      {isHost ? (
+      {/* What next: the host's Play again (or the wait for it), and Leave for everyone (0032 item 7). */}
+      <div className="final-actions" data-testid="final-actions">
+        {isHost ? (
+          <Button
+            wide
+            disabled={sent !== null && sent.seq === state.seq && sent.opens === snap.opens}
+            onClick={() => {
+              if (conn.send({ type: 'host:next', seq: state.seq })) setSent({ seq: state.seq, opens: snap.opens });
+            }}
+            data-testid="play-again"
+          >
+            Play again
+          </Button>
+        ) : (
+          <Notice testId="waiting-host">Waiting for the host to start a new mission. Same agents, scores back to zero.</Notice>
+        )}
         <Button
+          variant="ghost"
           wide
-          disabled={sent !== null && sent.seq === state.seq && sent.opens === snap.opens}
+          className="final-leave"
           onClick={() => {
-            if (conn.send({ type: 'host:next', seq: state.seq })) setSent({ seq: state.seq, opens: snap.opens });
+            // Forget this room's token (no auto-rejoin), close cleanly, and go back to the landing to join another code.
+            conn.leave();
+            navigate('/', { replace: true });
           }}
-          data-testid="play-again"
+          data-testid="leave-mission"
         >
-          Play again
+          <ExitGlyph /> Leave this mission
         </Button>
-      ) : (
-        <Notice testId="waiting-host">Waiting for the host to start a new mission. Same agents, scores back to zero.</Notice>
-      )}
+      </div>
     </div>
+  );
+}
+
+function ExitGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14" />
+      <path d="M10 8l-4 4 4 4M6 12h10" />
+    </svg>
   );
 }

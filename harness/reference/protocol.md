@@ -57,8 +57,8 @@ The first message on every socket is `hello`, carrying the client's protocol
 version:
 
 ```
-client → {"type":"hello","v":1}
-server → {"type":"welcome","v":1,"serverTime":<epoch ms>}
+client → {"type":"hello","v":2}
+server → {"type":"welcome","v":2,"serverTime":<epoch ms>}
 ```
 
 - `v` is `PROTOCOL_VERSION` in `src/shared/protocol.ts`. Bump it on any
@@ -95,7 +95,7 @@ server → {"type":"welcome","v":1,"serverTime":<epoch ms>}
 ### Display sockets (stage 7.11)
 
 ```
-client → {"type":"hello","v":1,"display":true}
+client → {"type":"hello","v":2,"display":true}
 ```
 
 A big screen (`SPEC.md` §3: "optional big screen showing the slideshow and
@@ -128,6 +128,12 @@ present it must be a boolean (`false` is a plain `hello`), anything else is
   says it in every `hello`, skips the token rejoin and refuses every
   intent locally (`send` returns false), so it only ever sends `hello`
   and `ping`.
+- Reaching it never takes a seat (decision 0032 item 2): besides the
+  lobby's "Open on a TV or laptop" link, the join screen (`JoinForm`, shown
+  before anyone picks a name) has a "Show on a TV" button that navigates to
+  `/display/<code>`. The join screen's socket closes as the room screen
+  unmounts; no `join` is sent and no token stored
+  (`test/e2e/playtest-two.spec.ts`).
 
 ## Clock probe
 
@@ -231,14 +237,14 @@ sending socket only.
 | Intent | Who | Notes |
 |---|---|---|
 | `join {name, color, icon}` | unbound socket | `color` from `PLAYER_COLORS`, unique in the room, removed players' colors stay reserved (0019); `icon` from `SPY_ICONS`; name trimmed, 1–`NAME_MAX_LENGTH`. Refused at `MAX_PLAYERS`, counting removed players and waiting late joiners. The adapter mints the token (CSPRNG) and passes it as `mintedToken`. |
-| `rejoin {token}` | unbound socket | Same player, same score (§7); a removed player is reinstated (0019). |
-| `rejoinAs {playerId}` | unbound socket | Only a player with `connected: false` in public state (§7). The adapter mints a token for it, as for `join`. Between rounds (lobby, scrubbed, round results, final results) it binds at once; during a round (dealing through judging) it only asks the host and the socket is told `rejoin {status: "pending"}` (decision 0024). Every success rotates the player's token to the minted one, so an earlier device's token stops working. |
+| `rejoin {token, back?}` | unbound socket | Same player, same score (§7); a removed player is reinstated (0019), except one removed while connected (`kicked`, 0032 item 5): their rejoin needs `back: true`, which the client sends only from its Rejoin tap, and without it is answered `error {code: "removed"}` and changes nothing. `back` is optional and, when present, must be `true`. |
+| `rejoinAs {playerId}` | unbound socket | Only a player with `connected: false` in public state (§7). The adapter mints a token for it, as for `join`. Between rounds (lobby, scrubbed, round results, final results) it binds at once, unless the player was removed while connected (`kicked`): that always becomes a request the host must OK, between rounds too, and is never turned into a rejoin by the round ending; during a round (dealing through judging) it only asks the host and the socket is told `rejoin {status: "pending"}` (decision 0024). Every success rotates the player's token to the minted one, so an earlier device's token stops working. |
 | `host:settings {settings}` | host, lobby | Partial: `difficulty`, `cycles` (1–3), `timers` (`quick`/`normal`/`relaxed`/`custom`), `custom` (validated with the 0022 bounds). |
 | `host:start` | host, lobby | Needs `MIN_PLAYERS` active players (0011 item 1). |
 | `host:next {seq}` | host | Continue now (0004 rule 4): the briefing → draw; round results → next round, or final results once `totalRounds` rounds are complete (0020 item 2); final results → **Play again** (lobby, 0014 item 2). Elsewhere `wrong_phase`; while paused `paused`. `seq` is the `PublicState.seq` the tap was made in; any other `seq` is ignored silently, so a duplicate continue never skips a phase (rule 6). |
 | `host:hold` | host | Briefing and round results. A tap anywhere on the host's screen except Continue (0004 rule 3) — **not** a press on the briefing envelope (0017). Pushes the fill start to `HOLD_REARM_MS` after the tap. Ignored from anyone else and while paused. Holds and narration survive a reload inside the blip grace; they end when the host is disconnected (the grace ran out, 0012 item 2) or the role moves (0010). The fill then starts at the beat's own start if no hold or narration had moved it, otherwise at the release instant, so the continue deadline is never before the release (0004 rule 5). Clients should throttle it (0004 "Revisit if"). |
 | `host:narration {speaking}` | host | Briefing and round results. The host's narrator started/stopped (0004 rule 2). The fill waits while speaking, capped server-side at `NARRATION_CAP_MS` after the start; a host going offline counts as stopped (rule 5). |
-| `host:remove {playerId}` | host | Only a player with `connected: false`; keeps token, seat, color, score (0019). |
+| `host:remove {playerId}` | host | Any player but the host, connected or not (0032 item 5, was disconnected only); keeps token, seat, color, score (0019); a connected one is told `removed` and their socket closed with 4003; a connected seated one during dealing, briefing or draw scrubs the round, faker or not. |
 | `host:claim` | any player | Only while the host has `connected: false` (0010). First accepted claim wins. |
 | `host:admit {playerId, approve}` | host | Approve or decline the pending "Rejoin as…" for `playerId` (0024 item 2). |
 | `draw:done {strokes}` | roster player, draw | Wire strokes (`src/shared/stroke-codec.ts`), validated by `decodeStrokes`; accepted strictly before `closesAt` (at `closesAt` the draw has closed). One per player per round. |
@@ -382,7 +388,7 @@ the instant to arm the one alarm for (null after expiry).
   `storeDrawing`.
 - **Effects:** `send {conn, msg}` (errors), `bind {conn, player}`,
   `dealWord {roundNo, difficulty, exclude}`, `storeDrawing {key, strokes}`,
-  `clearDrawings {roundNo}`, `expireRoom`.
+  `clearDrawings {roundNo}`, `kick {player}` (0032 item 5), `expireRoom`.
 - Every call first fires whatever is due at `now`, so an intent that beats a
   late alarm sees the same history.
 - **Activity (§14 expiry):** only what players do keeps a room alive: an
@@ -401,6 +407,33 @@ the instant to arm the one alarm for (null after expiry).
   `bind` effect in the socket attachment as usual.
 - `presence {connected: true}` for a removed player is ignored; a removed
   player returns only through `rejoin` or `rejoinAs` (0019).
+- `host:remove` (0032 item 5) marks the player removed **and** disconnected
+  at once (`online: false, connected: false`, no blip grace), so every wait
+  that reads `connected` stops counting them in the same step, and emits
+  `kick {player}`. A player intent from a removed player (a frame already
+  in flight from the kicked socket) is refused with `removed`.
+- Secrecy (0032 item 5 refinement, review round 1): removing a seated
+  player who is `connected` (blip grace included) during dealing, briefing
+  or draw always scrubs the round like the §7 cancel (`cancelRound`, after
+  lifting any pause), faker or not; otherwise the cancel would fire only
+  for the faker and a carried-on round would prove the removed player
+  innocent. Removing an already-disconnected player changes nothing (the
+  §7 cancel already happened, or not, in public at their grace's end); a
+  waiting late joiner is not on the roster and scrubs nothing. From the
+  slideshow on no rule reads the faker's presence before unmask
+  (`test/unit/core/secrecy-remove.test.ts` compares twin rooms).
+- **Removed while connected (review round 2):** the kick reaches only a
+  live socket. A player inside the blip grace, or a sleeping phone's
+  half-open socket, never hears it. So `remove` records `kicked` on the
+  player (never public) when they were connected or online, and `rejoin`
+  without `back: true` for a kicked player is answered `removed`: the
+  device lands on its removed screen and writes its marker instead of
+  silently coming back. `bindAndConnect` clears `kicked` with `removed`,
+  reached only by `rejoin {back: true}` or the host's OK to a "Rejoin
+  as…". A player removed while disconnected keeps the 0019 automatic return.
+- The client keeps a `removed` marker beside the token (`token-store.ts`):
+  a reload of a removed device opens on the "removed" screen without
+  connecting; only Rejoin clears it (and a new token or a cleared one).
 - The faker is picked from every `connected` roster player, those inside the
   blip grace included (0020 item 1, 0025 item 2).
 - The `dealing` phase has no deadline: if the deal fails the adapter must
@@ -419,7 +452,9 @@ the instant to arm the one alarm for (null after expiry).
   `send`) are only collected during the loop, then committed in this
   order: drawing rows and the new state in one `transactionSync`; then the
   binds into socket attachments (closing replaced sockets); then the
-  frames; then the alarm, `armAlarm([nextDeadline(state),
+  frames; then the `kick`s (every live socket bound to a removed player
+  gets `error {code: "removed"}` and is closed with `CLOSE_REMOVED`, 4003);
+  then the alarm, `armAlarm([nextDeadline(state),
   pendingDeal.retryAt])`. An event that throws before the commit leaves
   storage and every attachment as they were (DO tests "a throw before
   commit …"). `hello` and `ping` do not touch the reducer.
@@ -528,6 +563,7 @@ switch on it. `message` is for logs and is not shown to players verbatim.
 | `hello_first` | a well-formed message arrived before a successful `hello` | stays open |
 | `no_room` | the room was never created or has expired | closed, 4004 |
 | `replaced` | a newer socket took over this player | closed, 4001 |
+| `removed` | the host removed this socket's player (0032 item 5); also the answer to any intent a removed player still sends, and to a plain `rejoin` for a player removed while connected | after `host:remove`, the `kick` closes it with 4003 (the client does not reconnect on its own: its token rejoin would undo the removal; its Rejoin button sends `rejoin {back: true}`, the 0019 return). The refusals (a stray intent, a plain `rejoin`) leave the socket open: the client treats `removed` as final and closes it itself (`finish`) |
 | `display_only` | a game intent (`join` included) from a display socket (7.11) | stays open |
 
 Game errors (socket stays open), from the reducer:
@@ -546,7 +582,7 @@ Game errors (socket stays open), from the reducer:
 | `paused` | `host:next`, `guess:submit` or `guess:judge` while paused (the guess ones are defensive, 0027 item 3; checked before any other rule, for any sender) |
 | `bad_settings` | cycles out of range, or Custom without values |
 | `not_enough_players` | `host:start` with fewer than `MIN_PLAYERS` active |
-| `not_removable` | `host:remove` of a connected or already-removed player |
+| `not_removable` | `host:remove` of the host themselves, an unknown or an already-removed player (any other player can be removed, connected or not, 0032 item 5) |
 | `host_connected` | `host:claim` while the host is connected (or by the host) |
 | `rejoin_pending` | `rejoinAs` for a player another socket has already asked for (the same socket asking again replaces its request) |
 | `no_request` | `host:admit` for a player nobody asked for |
@@ -582,6 +618,7 @@ the roster; `wrong_phase` answers any intent outside its phase.
 | server → client | `error` codes `no_room` (close 4004), `replaced` (close 4001); `state` (and `private`) right after `welcome` | 4.1, 4a |
 | server → client | `drawing {roundNo, playerId, strokes}`; `error` code `too_large` | 6.5, 6.4 |
 | client → server | `hello {v, display?}` (display sockets); `error` code `display_only` | 7.11 |
+| server → client | `error` code `removed`, close code `CLOSE_REMOVED` (4003) | 14.5 (0032 item 5) |
 
 Unit 3b added no message types: it gave `host:end`, `vote:*` and `guess:*`
 their reducer rules, extended `host:next`/`host:hold`/`host:narration` to
@@ -603,3 +640,11 @@ Phase 7 keeps `PROTOCOL_VERSION` at 1: `display` is an optional field of
 error code; no message changed shape. Phase 7 otherwise added nothing to
 the wire: unmask through Play again were already in the core (unit 3b) and
 are now exercised end to end through sockets (`test/do/game-*.test.ts`).
+
+Phase 14 bumps `PROTOCOL_VERSION` to **2**: the palette gained a ninth ink
+(pink, color index 9, decision 0032 item 1), and a page from before it, left
+open, decodes a `drawing` frame with the old `decodeStrokes`, refuses index
+9 and drops the whole card. On 2 such a page is told `version` at its next
+`hello` and shows the reload prompt (0007 item 8). The same bump covers the
+new error code (`removed`) and close code (4003), which an older client
+would have read as an ordinary drop and rejoined by token.

@@ -10,7 +10,7 @@ import {
   WAKE_PROBE_MS,
 } from '../../../src/client/net/reconnect-policy';
 import { TOKEN_MAX_AGE_MS, tokenKey, tokenStore } from '../../../src/client/net/token-store';
-import { CLOSE_NO_ROOM, CLOSE_REPLACED, CLOSE_VERSION_MISMATCH, PROTOCOL_VERSION } from '../../../src/shared/protocol';
+import { CLOSE_NO_ROOM, CLOSE_REMOVED, CLOSE_REPLACED, CLOSE_VERSION_MISMATCH, PROTOCOL_VERSION } from '../../../src/shared/protocol';
 import { lobbyState, mapStorage, player } from './fixtures';
 
 class FakeSocket implements SocketLike {
@@ -426,6 +426,92 @@ describe('room connection: reconnect policy (stages 4.3, 4.4)', () => {
     expect(h.sockets).toHaveLength(1);
     h.conn.takeOver();
     expect(h.sockets).toHaveLength(2);
+  });
+
+  it('removed by the host (0032 item 5): no reconnect on its own, token kept; Rejoin rejoins by token', () => {
+    for (const how of ['error', 'close'] as const) {
+      const h = harness();
+      h.conn.start();
+      h.welcome();
+      h.last().receive(view('p2', 'tok'));
+      if (how === 'error') h.last().receive(err('removed'));
+      h.last().drop(CLOSE_REMOVED);
+      expect(h.conn.getSnapshot().status, how).toBe('removed');
+      expect(h.pending(), how).toBe(0);
+      h.conn.nudge();
+      h.advance(60_000);
+      expect(h.sockets, how).toHaveLength(1);
+      expect(h.tokens.get('ABCD'), how).toBe('tok');
+      h.conn.comeBack();
+      expect(h.sockets, how).toHaveLength(2);
+      h.welcome();
+      expect(h.last().sent.find((m) => m.type === 'rejoin'), how).toEqual({ type: 'rejoin', token: 'tok', back: true });
+      // Once back, later reconnects are ordinary token rejoins again.
+      h.last().receive(view('p2', 'tok'));
+      h.bounce();
+      h.welcome();
+      expect(h.last().sent.find((m) => m.type === 'rejoin'), how).toEqual({ type: 'rejoin', token: 'tok' });
+    }
+  });
+
+  it('removed survives a reload: the next page opens removed, sends nothing, until Rejoin clears it (review round 1)', () => {
+    const h = harness();
+    h.conn.start();
+    h.welcome();
+    h.last().receive(view('p2', 'tok'));
+    h.last().receive(err('removed'));
+    h.last().drop(CLOSE_REMOVED);
+    expect(h.tokens.isRemoved('ABCD')).toBe(true);
+    // A reload: a new connection over the same storage.
+    const again = new RoomConnection('abcd', {
+      url: 'wss://x/ws/ABCD',
+      openSocket: () => {
+        throw new Error('must not connect while removed');
+      },
+      tokens: h.tokens,
+      now: () => 0,
+      setTimer: () => 0,
+      clearTimer: () => {},
+    });
+    again.start();
+    expect(again.getSnapshot().status).toBe('removed');
+    // Rejoin clears the marker, then reconnects and rejoins by token.
+    const sockets: { sent: string[] }[] = [];
+    const third = new RoomConnection('abcd', {
+      url: 'wss://x/ws/ABCD',
+      openSocket: () => {
+        const s = { sent: [] as string[], send(d: string) { this.sent.push(d); }, close() {}, onopen: null, onmessage: null, onclose: null, onerror: null };
+        sockets.push(s);
+        return s;
+      },
+      tokens: h.tokens,
+      now: () => 0,
+      setTimer: () => 0,
+      clearTimer: () => {},
+    });
+    third.start();
+    expect(sockets).toHaveLength(0);
+    third.comeBack();
+    expect(sockets).toHaveLength(1);
+    // The deliberate return says `back: true` on its token rejoin.
+    const sock = sockets[0] as unknown as { onopen: () => void; onmessage: (e: { data: string }) => void; sent: string[] };
+    sock.onopen();
+    sock.onmessage({ data: JSON.stringify({ type: 'welcome', v: PROTOCOL_VERSION, serverTime: 0 }) });
+    expect(sock.sent.map((x) => JSON.parse(x) as Record<string, unknown>).find((m) => m.type === 'rejoin')).toEqual({ type: 'rejoin', token: 'tok', back: true });
+    expect(h.tokens.isRemoved('ABCD')).toBe(false);
+    expect(h.tokens.get('ABCD')).toBe('tok');
+  });
+
+  it('leave (0032 item 7): forgets the token, closes with 1000, and never reconnects', () => {
+    const h = harness({ token: 'tok' });
+    h.conn.start();
+    h.welcome();
+    const s = h.last();
+    h.conn.leave();
+    expect(s.closed).toBe(1000);
+    expect(h.tokens.get('ABCD')).toBeNull();
+    h.advance(60_000);
+    expect(h.sockets).toHaveLength(1);
   });
 
   it('treats the replaced close code alone as terminal too', () => {

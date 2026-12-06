@@ -1,6 +1,6 @@
 # Open observations
 
-Next free id: **O-26**.
+Next free id: **O-29**.
 
 ### O-02 — Slideshow could replay each drawing being drawn
 **Spotted:** 2026-11-22, stage 0.7
@@ -150,3 +150,14 @@ display that also spoke would talk over the host, and it cannot send the
 **Not doing yet because:** not in `SPEC.md` §3; it needs the owner's call
 on who speaks when a TV is present (e.g. the host's phone hands the voice
 to the display), which touches the 0004 hold rules.
+
+### O-26 — `connection.ts` and `room-do.ts` are past the 400-line guide
+**Spotted:** 2026-12-06, phase 14 (stage 14.5)
+**Why it matters:** AGENTS.md §8 asks to split a module before it grows past
+about 400 lines. `src/client/net/connection.ts` was 405 lines before phase
+14 and gained `comeBack` and `leave`; `src/worker/room-do.ts` was 397 and
+gained the `kick` effect's bookkeeping (`wc -l` shows both just over 400).
+**Not doing yet because:** splitting either is a refactor with no behavior
+change, out of phase 14's scope. Candidates: the identity/rejoin-as
+handling out of `RoomConnection`, the effect loop of `RoomDO.step` into a
+helper next to `room-sockets.ts`.

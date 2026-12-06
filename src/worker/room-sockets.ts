@@ -6,7 +6,7 @@
  */
 
 import type { Input, RoomState } from '../shared/core';
-import { CLOSE_REPLACED, type ServerMessage } from '../shared/protocol';
+import { CLOSE_REMOVED, CLOSE_REPLACED, type ServerMessage } from '../shared/protocol';
 import { hasPlayer, privateFrame, publicFrame } from './room-policy';
 import { attachmentOf, closeSocket, isLive, send, sendRaw, setAttachment } from './sockets';
 
@@ -101,5 +101,21 @@ export function deliver(
   for (const ws of replaced) {
     send(ws, { type: 'error', code: 'replaced', message: 'this agent connected from another screen' });
     closeSocket(ws, CLOSE_REPLACED, 'replaced');
+  }
+}
+
+/**
+ * The host removed these players (`kick` effects, 0032 item 5): every live
+ * socket bound to one of them is told `removed` and closed with
+ * `CLOSE_REMOVED`, which the client takes as "do not reconnect on your own".
+ * Runs after `deliver`, so the state that shows them removed goes out first.
+ */
+export function kick(sockets: readonly WebSocket[], players: ReadonlySet<string>): void {
+  if (players.size === 0) return;
+  for (const ws of sockets) {
+    const a = attachmentOf(ws);
+    if (!a || a.player === null || !players.has(a.player) || !isLive(ws)) continue;
+    send(ws, { type: 'error', code: 'removed', message: 'the host removed this agent' });
+    closeSocket(ws, CLOSE_REMOVED, 'removed');
   }
 }

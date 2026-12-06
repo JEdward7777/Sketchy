@@ -83,3 +83,16 @@ export function envelopeLetter(round: PrivateRound): Letter {
     hint: 'Draw it clearly enough for your fellow agents, vaguely enough to fool the faker.',
   };
 }
+
+/**
+ * What the read-aloud button says (decision 0032 item 4): the card's
+ * category and big line, for players who cannot read yet. Spoken on this
+ * phone only. Built from `envelopeLetter`, so the faker hears exactly the
+ * faker card and nobody else's.
+ */
+export function cardSpeech(round: PrivateRound): string {
+  const l = envelopeLetter(round);
+  return round.role === 'faker'
+    ? `${l.line} The category is ${l.category}. Nobody told you the word, so blend in.`
+    : `The secret word is ${l.line}. The category is ${l.category}.`;
+}

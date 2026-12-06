@@ -52,6 +52,9 @@ test('11.7.3: the host removes an agent who went dark; the score stays, greyed; 
     await menu.click();
     const tools = host.page.getByTestId('host-tools');
     await tools.getByRole('button', { name: `Remove ${gone.name}` }).click();
+    // One confirm tap (0032 item 5), after the confirm arms (REMOVE_CONFIRM_ARM_MS).
+    await tools.page().waitForTimeout(450);
+    await tools.getByRole('button', { name: `Yes, remove ${gone.name}` }).click();
     await expect(tools.locator(`[data-player="${gone.id}"]`)).toHaveAttribute('data-state', 'removed');
     await expect(tools.locator(`[data-player="${gone.id}"] [data-testid="chip-score"]`)).toHaveText(`${score} ${score === 1 ? 'pt' : 'pts'}`);
     await shot(host.page, 'f07-host-removed');
@@ -84,7 +87,7 @@ test('11.7.3: the host removes an agent who went dark; the score stays, greyed; 
     await expect(gone.page.getByTestId('briefing')).toBeVisible();
     await expect(gone.page.getByTestId('on-deck')).toHaveCount(0);
     expect(await peek(gone.page, 'envelope')).toBe(gone === r3.faker ? FAKER_LINE : r3.word);
-    await assertDomSecret(agents.map((a) => a.page), r3.word);
+    await assertDomSecret(agents.map((a) => a.page), r3.word, r3.faker ? [r3.faker.page] : []);
     assertFramesSecret(agents);
   } finally {
     await closeAll(agents);
@@ -110,7 +113,7 @@ test('11.7.4: a late joiner waits on deck, then plays from the next round', asyn
     expect(s.players.find((p) => p.id === late!.id)).toMatchObject({ seated: false, connected: true, score: 0 });
     // Late joiners never change the game length (0020 item 2).
     expect(s.progress).toEqual({ completed: 0, total: 3 });
-    await assertDomSecret([late.page], r1.word);
+    await assertDomSecret([late.page], r1.word, [late.page]);
     await shot(late.page, 'f10-late-on-deck');
 
     const everyone = [...agents, late];
@@ -128,7 +131,7 @@ test('11.7.4: a late joiner waits on deck, then plays from the next round', asyn
     // Seated now: the late joiner draws like everyone else.
     await skipBriefing(host);
     await expect(late.page.getByTestId('draw')).toBeVisible({ timeout: 30_000 });
-    await assertDomSecret(everyone.map((a) => a.page), r2.word);
+    await assertDomSecret(everyone.map((a) => a.page), r2.word, r2.faker ? [r2.faker.page] : []);
     assertFramesSecret(everyone);
   } finally {
     await closeAll(late ? [...agents, late] : agents);

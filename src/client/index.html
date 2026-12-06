@@ -8,7 +8,18 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <meta name="color-scheme" content="light dark" />
     <title>Sketchy</title>
+    <!--
+      The page background before the stylesheet arrives (stage 14.3): without it the
+      browser paints its own default (white, or black in a dark scheme) until the CSS
+      loads, a flash on every load and reload. The values are --paper in
+      theme/tokens.css, light and dark; test/unit/client/theme.test.ts checks they match.
+    -->
+    <style>
+      html, body { background: #fff8ec; }
+      @media (prefers-color-scheme: dark) { html, body { background: #1b1840; } }
+    </style>
   </head>
   <body>
     <div id="root"></div>

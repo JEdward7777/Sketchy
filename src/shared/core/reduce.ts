@@ -177,7 +177,7 @@ function handle(state: RoomState, input: Exclude<Input, { kind: 'tick' }>, now: 
       case 'join':
         return dropRequestIfBound(join(state, conn, intent, input.mintedToken, fx), conn, fx);
       case 'rejoin':
-        return dropRequestIfBound(rejoin(state, conn, intent.token, fx), conn, fx);
+        return dropRequestIfBound(rejoin(state, conn, intent.token, intent.back === true, fx), conn, fx);
       case 'rejoinAs':
         return rejoinAs(state, conn, intent.playerId, input.mintedToken, fx);
       default:
@@ -187,7 +187,11 @@ function handle(state: RoomState, input: Exclude<Input, { kind: 'tick' }>, now: 
   if (intent.type === 'join' || intent.type === 'rejoin' || intent.type === 'rejoinAs') {
     return (sendError(fx, conn, 'already_joined', 'this connection already has an agent'), state);
   }
-  if (!findPlayer(state, player)) throw new Error(`intent from unknown player ${player}`);
+  const sender = findPlayer(state, player);
+  if (!sender) throw new Error(`intent from unknown player ${player}`);
+  // A removed device's socket is closed by the `kick` effect; a frame already
+  // in flight must not act for a seat it lost (0032 item 5). It comes back by `rejoin`.
+  if (sender.removed) return (sendError(fx, conn, 'removed', 'the host removed this agent'), state);
   const handled =
     lobbyIntent(state, conn, player, intent, now, fx) ??
     hostIntent(state, conn, player, intent, now, fx) ??

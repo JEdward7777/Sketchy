@@ -313,7 +313,18 @@ html.draw-lock .screen {
 .draw-screen .draw-top { flex: none; flex-wrap: nowrap; }
 /* Takes the room left over, but never less than its longest word (13.3). */
 .draw-top .category-badge { flex: 1 1 0; min-width: min-content; }
-.draw-progress { font-size: var(--text-sm); font-weight: 700; white-space: nowrap; }
+/*
+ * O-28: the draw screen's top row never wraps, so only the category may
+ * give: the countdown and the mini envelope keep their size, and the
+ * progress wraps onto two short lines ("2 of 4" / "filed") before it
+ * squeezes anything. The category wraps between words, never inside one
+ * (above); below 561 px its label folds into the folder tab (polish.css)
+ * so its longest word still fits beside the rest. Swept over every
+ * category at every size in test/e2e/draw-sweep.ts.
+ */
+.draw-screen .draw-top .countdown { flex: none; }
+.draw-progress { font-size: var(--text-sm); font-weight: 700; flex: 0 1 auto; min-width: min-content; text-align: center; line-height: 1.15; }
+.draw-progress-part { white-space: nowrap; }
 @media (max-width: 420px) {
   .draw-screen .draw-progress { display: none; }
 }
@@ -359,12 +370,13 @@ html.draw-lock .screen {
   .draw-main { flex-direction: row; gap: var(--space-3); }
   .draw-canvas-wrap { min-width: 0; min-height: 0; }
   .draw-main .draw-tools { width: 17rem; justify-content: center; }
-  .draw-main .swatches { grid-template-columns: repeat(4, 1fr); }
+  .draw-main .swatches { grid-template-columns: repeat(5, 1fr); } /* nine inks: two rows, 5 + 4 */
 }
 
 .draw-tools { display: flex; flex-direction: column; gap: var(--space-2); }
-.tool-row { justify-content: space-between; flex-wrap: nowrap; }
-.swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: var(--space-1); }
+/* Two classes: styles.css's `.row { flex-wrap: wrap }` loads later and would otherwise win, wrapping Done or Eraser onto a row of its own. */
+.row.tool-row { justify-content: space-between; flex-wrap: nowrap; }
+.swatches { display: grid; grid-template-columns: repeat(9, 1fr); gap: var(--space-1); } /* one per ink in INK_COLORS */
 .swatch {
   min-height: var(--tap);
   min-width: 0;
@@ -409,3 +421,48 @@ html.draw-lock .screen {
 .done-tag { font-size: var(--text-sm); font-weight: 800; }
 .done-yes { color: var(--ok); }
 .done-no { color: var(--ink-soft); }
+
+/* 0032 item 4: the read-aloud button beside the envelope, the same for every player. */
+.read-aloud { flex: none; }
+.read-aloud-row { gap: var(--space-2); }
+/*
+ * The draw screen has two copies (ReadAloud `place`), one shown. By default
+ * it is the tool-row copy, at the start of the Undo / Clear / Done row: that
+ * row never wraps (`.row.tool-row`), adds no height, and has room at every
+ * size. The top row (category, progress, countdown, mini envelope) is full
+ * on portrait phones and tablets and on tall landscape screens, where a
+ * button there squeezed the countdown, and on narrow short-landscape
+ * windows the floating tools button covers its end. Only a short landscape
+ * screen at least 481 px wide (the tools beside the canvas, a 17rem column)
+ * uses the top copy, beside the mini envelope. Short landscape and narrow
+ * phones tighten the tool row's buttons so all four fit. Swept over a grid
+ * of 22 viewports with the longest category in test/e2e/playtest-two.spec.ts.
+ */
+/* Two classes, so these win over polish.css's `.icon-btn` display, which loads later. */
+.btn.read-aloud-top { display: none; }
+.btn.read-aloud-tools { display: inline-grid; }
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 481px) {
+  .btn.read-aloud-top { display: inline-grid; }
+  .btn.read-aloud-tools { display: none; }
+}
+@media (max-width: 359px), (orientation: landscape) and (max-height: 540px) {
+  .draw-tools .tool-row { gap: var(--space-1); }
+  .draw-tools .tool-row .btn:not(.icon-btn) { padding-inline: var(--space-2); }
+}
+/*
+ * A square or near-square window under 400 px tall (a phone's split-screen
+ * half) keeps the portrait column, whose rows and the canvas's 5rem minimum
+ * need more than 360 px: the column's gaps tighten so the Undo / Done row
+ * stays on screen (it was clipped at 360×360 and 340×340; draw-sweep.ts).
+ */
+@media (orientation: portrait) and (max-height: 400px) {
+  html.draw-lock .screen {
+    gap: var(--space-1);
+    /* Still clear of a notch or home indicator (viewport-fit=cover). */
+    padding-top: max(var(--space-1), env(safe-area-inset-top));
+    padding-bottom: max(var(--space-1), env(safe-area-inset-bottom));
+  }
+  .draw-screen, .draw-main, .draw-tools { gap: var(--space-1); }
+  /* At 340×340 the gaps alone left the row 4 px short; the canvas's floor drops a rem. */
+  .draw-canvas-wrap { min-height: 4rem; }
+}

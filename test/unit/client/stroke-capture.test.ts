@@ -164,9 +164,9 @@ describe('StrokeCapture (8.6, decision 0009)', () => {
 });
 
 describe('tools (8.5)', () => {
-  it('offers every palette color but the background as ink, eight of them (§9)', () => {
+  it('offers every palette color but the background as ink, nine of them (§9, pink from 0032)', () => {
     expect(INK_COLORS).toHaveLength(PALETTE.length - 1);
-    expect(INK_COLORS).toHaveLength(8);
+    expect(INK_COLORS).toHaveLength(9);
     expect(INK_COLORS).not.toContain(ERASER_COLOR);
     expect(INK_COLORS).toContain(DEFAULT_TOOL.color);
   });

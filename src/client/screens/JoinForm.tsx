@@ -16,6 +16,8 @@ import { rejoinCandidates, takenColors } from '../lobby/lobby-model';
 import { errorText } from '../messages';
 import type { RoomConnection, RoomSnapshot } from '../net/connection';
 import { playerColorLabel, playerColorVar } from '../theme/player-colors';
+import { navigate } from '../router';
+import { TvGlyph } from './RoomParts';
 import { useFlash } from './use-flash';
 
 export function JoinForm({ state, snap, conn }: { state: PublicState; snap: RoomSnapshot; conn: RoomConnection }) {
@@ -42,7 +44,7 @@ export function JoinForm({ state, snap, conn }: { state: PublicState; snap: Room
   if (notice?.status === 'pending') {
     return (
       <Panel title="Waiting for clearance" testId="rejoin-pending">
-        <p className="muted">You asked to rejoin as {noticeName}. The host has to OK it mid-round.</p>
+        <p className="muted">You asked to rejoin as {noticeName}. The host has to OK it.</p>
         <Button variant="ghost" wide onClick={() => conn.cancelRejoinAs()}>
           Never mind
         </Button>
@@ -138,6 +140,14 @@ export function JoinForm({ state, snap, conn }: { state: PublicState; snap: Room
             {snap.identifying === 'join' ? 'Checking credentials…' : 'Join the mission'}
           </Button>
         </form>
+      </Panel>
+
+      {/* 0032 item 2: the TV opens the big screen from here, before anyone picks a name, so it never takes a seat. */}
+      <Panel title="Is this the TV?" testId="show-on-tv">
+        <p className="muted">Put the room up on the big screen instead of joining. It only watches; it never plays.</p>
+        <Button variant="secondary" wide onClick={() => navigate(`/display/${state.code}`)} data-testid="show-on-tv-btn">
+          <TvGlyph /> Show on a TV
+        </Button>
       </Panel>
     </div>
   );

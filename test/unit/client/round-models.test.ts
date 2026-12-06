@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fillFraction, formatSeconds, secondsShown, serverClock, timeLeft } from '../../../src/client/game/countdown';
 import { DRAW_RESEND_MAX_MS, DRAW_RESEND_MS, UNSYNCED_SUBMIT_DELAY_MS, autoSubmitDue, draftKey, dropDraft, loadDraft, resendDelay, resendDue, saveDraft, sentAgain } from '../../../src/client/game/draw-model';
-import { CLOSED, FAKER_LINE, envelopeLetter, envelopeReducer, isOpen, type EnvelopeEvent } from '../../../src/client/game/envelope-model';
+import { CLOSED, FAKER_LINE, cardSpeech, envelopeLetter, envelopeReducer, isOpen, type EnvelopeEvent } from '../../../src/client/game/envelope-model';
 import { HOLD_THROTTLE_MS, HoldThrottle } from '../../../src/client/game/hold-throttle';
 import { bufferDrawing } from '../../../src/client/net/drawing-buffer';
 import { DRAW_SUBMIT_GRACE_MS } from '../../../src/shared/core/rules';
@@ -253,5 +253,15 @@ describe('drawing buffer (protocol.md "Drawings")', () => {
     expect(bufferDrawing(b, { roundNo: 1, playerId: 'p2', strokes: [{ c: 99, s: 0, p: [0, 0] }] })).toBe(b);
     expect(bufferDrawing(b, { roundNo: '1', playerId: 'p2', strokes: [] })).toBe(b);
     expect(bufferDrawing(b, { roundNo: 1, playerId: 7, strokes: [] })).toBe(b);
+  });
+});
+
+describe('read aloud (0032 item 4)', () => {
+  it('speaks the word and category to an agent, the faker line and category to the faker, never the word', () => {
+    expect(cardSpeech({ no: 1, category: 'Food', role: 'agent', word: 'taco' })).toBe('The secret word is taco. The category is Food.');
+    const faker = cardSpeech({ no: 1, category: 'Food', role: 'faker' });
+    expect(faker.startsWith(FAKER_LINE)).toBe(true);
+    expect(faker).toContain('Food');
+    expect(faker).not.toContain('taco');
   });
 });

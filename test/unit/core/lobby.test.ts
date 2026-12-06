@@ -131,10 +131,10 @@ describe('reconnecting (§7, 0019)', () => {
     expect(r.phase).toBe('draw'); // the briefing beat passed during the grace; not cancelled
   });
 
-  it('only a disconnected, not-yet-removed player can be removed, by the host only', () => {
+  it('the host removes any agent but themselves, by the host only, once (0032 item 5)', () => {
     const r = new RoomDriver();
     const [host, b] = r.joinMany(3);
-    r.intent(host!, { type: 'host:remove', playerId: b! });
+    r.intent(host!, { type: 'host:remove', playerId: host! });
     expect(r.errors()).toEqual(['not_removable']);
     r.offline(b!);
     r.advance(BLIP_GRACE_MS);

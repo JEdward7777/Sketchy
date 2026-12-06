@@ -44,7 +44,7 @@ export interface ConnectionDeps {
  * - `connecting`: a socket is opening or awaiting `welcome`.
  * - `open`: `welcome` received.
  * - `waiting`: dropped; a retry is scheduled.
- * - the `Terminal` reasons: no automatic retry.
+ * - the `Terminal` reasons: no automatic retry (`removed`: the host removed this agent, 0032 item 5).
  */
 export type ConnStatus = 'connecting' | 'open' | 'waiting' | Terminal;
 

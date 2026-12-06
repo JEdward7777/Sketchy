@@ -45,12 +45,19 @@ describe('format constants', () => {
     expect(Number.isInteger(GRID_H)).toBe(true);
   });
 
-  it('about 8 ink colors plus the eraser, which is the background color; 2–3 sizes (§9)', () => {
+  it('nine ink colors plus the eraser, which is the background color; 2–3 sizes (§9, 0032)', () => {
     expect(PALETTE[ERASER_COLOR]).toBe(BACKGROUND_COLOR);
-    expect(PALETTE.length - 1).toBe(8);
+    expect(PALETTE.length - 1).toBe(9);
     expect(new Set(PALETTE).size).toBe(PALETTE.length);
     expect(BRUSH_SIZES.length).toBeGreaterThanOrEqual(2);
     expect(BRUSH_SIZES.length).toBeLessThanOrEqual(3);
+  });
+
+  it('pink is appended, so every earlier color index keeps its meaning (0032 item 1)', () => {
+    // The palette before 0032, index for index: a stroke sent then must render the same now.
+    const before = ['#ffffff', '#1f1f1f', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#8d6e63'];
+    expect(PALETTE.slice(0, before.length)).toEqual(before);
+    expect(PALETTE[before.length]).toBe('#f06292');
   });
 });
 
@@ -164,7 +171,7 @@ describe('validateWireStrokes: in place, for the server (phase 6 review)', () =>
   });
 
   it('refuses what decodeStrokes refuses, with the same message', () => {
-    for (const bad of ['x', [null], [{ c: 9, s: 0, p: [1, 1] }], [{ c: 1, s: 0, p: [1, 600] }], [{ c: 1, s: 0, p: [1] }]]) {
+    for (const bad of ['x', [null], [{ c: PALETTE.length, s: 0, p: [1, 1] }], [{ c: 1, s: 0, p: [1, 600] }], [{ c: 1, s: 0, p: [1] }]]) {
       const a = validateWireStrokes(bad);
       const b = decodeStrokes(bad);
       expect(a.ok).toBe(false);

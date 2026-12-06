@@ -21,7 +21,7 @@ const TEXT: Partial<Record<ErrorCode, string>> = {
   paused: 'The mission is paused.',
   bad_settings: 'Those settings did not pass inspection.',
   not_enough_players: `You need at least ${MIN_PLAYERS} agents online to start.`,
-  not_removable: 'Only an agent who went dark can be removed.',
+  not_removable: "The host can't remove themselves, or that agent is already out.",
   host_connected: 'The host is still here.',
   no_request: 'That request has already been handled.',
 };

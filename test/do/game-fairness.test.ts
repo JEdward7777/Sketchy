@@ -26,7 +26,7 @@ function secrecy(game: Game): void {
 }
 
 describe('fairness through sockets (stages 7.8, 7.9)', () => {
-  it('removal: only a disconnected player; the round finishes as seated; they return to their seat from the next round, as a late joiner is seated (0019, 0020 item 4)', async () => {
+  it('removal: not the host themselves; the round finishes as seated; they return to their seat from the next round, as a late joiner is seated (0019, 0020 item 4, 0032 item 5)', async () => {
     const game = await newGame(4);
     await start(game);
     let x = -1;
@@ -34,7 +34,7 @@ describe('fairness through sockets (stages 7.8, 7.9)', () => {
     const first = await playRound(game, {
       duringDraw: async (f) => {
         x = agentsOf(4, f).find((i) => i !== game.host)!;
-        send(game, game.host, { type: 'host:remove', playerId: game.ids[x]! });
+        send(game, game.host, { type: 'host:remove', playerId: game.ids[game.host]! });
         expect(await game.sockets[game.host]!.nextError()).toBe('not_removable');
         await drop(game, x);
         send(game, game.host, { type: 'host:remove', playerId: game.ids[x]! });

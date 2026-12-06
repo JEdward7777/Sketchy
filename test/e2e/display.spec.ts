@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { PROTOCOL_VERSION } from '../../src/shared/protocol';
 import { FAKER_LINE, closeAll, drag, lastState, roles, skipBriefing, startGame, type Agent } from './fairness-helpers';
 import { assertFakerDomClean, domStrings, hasWord, shot, stringValues, type Frames } from './round-helpers';
 
@@ -203,7 +204,7 @@ test('display: public state and drawings only, synced slideshow, no secrets, no 
     expect(types.has('private'), 'a display never receives private').toBe(false);
     expect(frames.received.filter((m) => m.type === 'drawing')).toHaveLength(3);
     expect(frames.received.filter((m) => m.type === 'error'), 'no refused frames').toEqual([]);
-    expect(frames.sent[0]).toEqual({ type: 'hello', v: 1, display: true });
+    expect(frames.sent[0]).toEqual({ type: 'hello', v: PROTOCOL_VERSION, display: true });
     expect(frames.sent.filter((m) => m.type !== 'hello' && m.type !== 'ping'), 'a display sends no intents').toEqual([]);
     // Before the state that resolves the round, no frame the display got carries the word (the room code excepted).
     for (const m of frames.received) {

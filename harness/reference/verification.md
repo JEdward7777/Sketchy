@@ -426,6 +426,46 @@ npm run test:e2e                  # playwright test
   checks the room code, and opens the host's panel on judging at 667×375,
   740×360, 844×390 and 932×430; fairness-drops 11.7.5 opens a 1280×720
   display that shows "Mission paused" while frozen and drops it on resume.
+- **Second playtest (phase 14, decision 0032)**: unit
+  `test/unit/core/remove-connected.test.ts` (a connected agent removed:
+  refused for the host and for non-hosts; all-locked, all-judged and the
+  pause count drop them; a connected seated one removed in briefing or draw
+  scrubs the round, faker or not, while a disconnected one or a waiting
+  late joiner does not; a frame they still send gets `removed`),
+  `test/unit/core/secrecy-remove.test.ts` (twin rooms, the removed agent
+  the faker in one and not the other, removal in dealing through browse:
+  identical public state, deadlines, effects and other views up to unmask,
+  no exemption), the removed marker in `token-store`, a reload staying
+  removed, `PROTOCOL_VERSION` ≥ 2, the palette and `cardSpeech`
+  checks, `RoomConnection`'s `removed` terminal, `comeBack` and `leave`, and
+  the index.html pre-CSS background against `--paper`. DO
+  `test/do/remove-connected.test.ts`: the kicked socket gets `error
+  removed` and close 4003, the round is scrubbed at once, a tokenless
+  socket does not reinstate them, a plain token rejoin is refused with
+  `removed` and `rejoin {back: true}` returns them; also a removal inside
+  the blip grace (no socket to kick) stays put across the phone's token
+  rejoin until `back`. Unit: the same for `rejoin`, the 0019 automatic
+  return kept for a player removed while disconnected, and "Rejoin as…" a
+  kicked player always waiting for the host. `test/e2e/secrecy-scan.spec.ts`
+  (O-27): the DOM scan with the word "rule" over a real room page passes,
+  and with the word injected fails. E2E
+  `test/e2e/playtest-two.spec.ts`: landing → code → name screen → "Show
+  on a TV" opens `/display/<code>` with no join and no token; in one game
+  the read-aloud buttons are the same markup on every phone and each
+  speaks its own card (fake engine) and sends nothing, the header's room
+  code opens the code and join QR, the host's and an agent's draw screens
+  swept over 26 viewports (320×568 to 1920×1080, square split-screen
+  windows, short landscape) with every category in the deck injected in
+  turn (`test/e2e/draw-sweep.ts`: one read-aloud
+  copy, in view and clear of every control; nothing in the top row or tool
+  rows overflowing; countdown digits inside the pill; Done beside Undo and
+  in view; no sideways scroll; the canvas no smaller than without the
+  button; nine inks in view), a double tap on Remove (and a confirm inside 400 ms)
+  sends nothing, the host removes a connected agent mid-draw and the round
+  is scrubbed while the removed phone waits on its Rejoin, also across a
+  reload, then at
+  final a non-host leaves, reloads to the landing, re-enters the code to a
+  join form, and the host's Play again still works.
 - **Screenshots:** `SKETCHY_SHOTS=<dir> npx playwright test test/e2e/round.spec.ts test/e2e/draw-layout.spec.ts` (and `results.spec.ts` for unmask, guess, judging, results and the podium; the three `fairness-*.spec.ts` for the pause, scrubbed, host menu, claim and on-deck screens; `narrator.spec.ts` and `rules.spec.ts` for the toggle, the rules sheet on every screen and the 320 px header; `display.spec.ts` for the display at 1920×1080 in every phase plus the phone landing and lobby; `tools.spec.ts` for the short-landscape tools button)
   writes phone-size light and dark screenshots of the briefing, held
   envelope, draw (portrait, landscape, reconnecting) and waiting screens there (`shot`); without the variable

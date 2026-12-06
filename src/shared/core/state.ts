@@ -47,6 +47,14 @@ export interface Player {
   readonly token: string;
   /** Removed by the host (§7). Cleared when the player returns (0019 item 1). */
   readonly removed: boolean;
+  /**
+   * Removed while `connected` (0032 item 5, review round 2): the device may
+   * never have heard the kick (blip grace, a sleeping phone's half-open
+   * socket), so its automatic token rejoin is refused with `removed`; only
+   * a deliberate `rejoin {back: true}` (the Rejoin tap) or the host's OK to
+   * a "Rejoin as…" returns them. Absent (or false) otherwise. Never public.
+   */
+  readonly kicked?: boolean;
   readonly score: number;
   readonly presence: Presence;
 }

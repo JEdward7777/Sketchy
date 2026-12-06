@@ -97,3 +97,14 @@ describe('theme contrast (WCAG AA)', () => {
     });
   }
 });
+
+describe('the shell background before CSS (stage 14.3)', () => {
+  it('index.html paints --paper, light and dark, so the page never flashes the browser default', () => {
+    const html = readFileSync(resolve(import.meta.dirname, '../../../src/client/index.html'), 'utf8');
+    const { light, dark } = themes();
+    const style = /<style>([\s\S]*?)<\/style>/.exec(html)![1]!;
+    const darkAt = style.indexOf('prefers-color-scheme: dark');
+    expect(style.slice(0, darkAt)).toContain(`background: ${light.paper};`);
+    expect(style.slice(darkAt)).toContain(`background: ${dark.paper};`);
+  });
+});

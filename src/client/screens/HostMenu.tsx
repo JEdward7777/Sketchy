@@ -2,7 +2,7 @@
  * The host's controls during a game (phase 11, `SPEC.md` §3, §7): a
  * "Host" button in the room header on every game screen, opening a modal
  * with End game (0026 item 3; not on the final results) and the agent list
- * with Remove for anyone who went dark (0019). The header keeps it off the
+ * with Remove for any agent but the host (0019, 0032 item 5). The header keeps it off the
  * round screens' own layout (the draw screen is exactly one viewport tall)
  * and out of the markup every player must share (8.3.3). Short landscape
  * screens hide the header to fit the canvas or card; the pause screen
@@ -104,7 +104,7 @@ export function HostMenu({ state, you, conn }: { state: PublicState; you: string
                 </Button>
               </div>
               <PlayerList state={state} you={you} conn={conn} scores />
-              <p className="muted">Only an agent who went dark can be removed. They keep their score and can come back.</p>
+              <p className="muted">Remove an agent who isn't coming back, so the clock stops waiting on them. They keep their score and can rejoin.</p>
               {state.phase.name !== 'final' ? <EndGame conn={conn} onEnded={() => setOpen(false)} /> : null}
             </div>
           ) : null}

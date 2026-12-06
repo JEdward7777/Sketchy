@@ -5,7 +5,8 @@
  * - `rejoin {token}` with the player's current token binds at once, in any
  *   phase, and lapses any pending request for that player.
  * - `rejoinAs` between rounds (lobby, scrubbed, round results, final
- *   results: `betweenRounds`) binds at once. During a round it records a request that
+ *   results: `betweenRounds`) binds at once, except for a player the host
+ *   removed while connected (`kicked`): that always waits for the host's OK. During a round it records a request that
  *   public state shows by player only; the requesting socket is bound, and
  *   so gets a private view, only when the host admits it (item 2).
  * - Every successful `rejoinAs` rotates the player's token to the one the
@@ -22,12 +23,28 @@
 
 import { sendError, type Fx } from './io';
 import { goOnline, roundInProgress } from './presence';
-import { findPlayer, updatePlayer, type ConnId, type PlayerId, type RejoinRequest, type RoomState } from './state';
+import { findPlayer, updatePlayer, type ConnId, type Player, type PlayerId, type RejoinRequest, type RoomState } from './state';
 
-/** Bind the socket and mark the player online; a returning removed player is reinstated (0019 item 1). */
+/**
+ * Bind the socket and mark the player online; a returning removed player is
+ * reinstated (0019 item 1). Callers have already refused a kicked player's
+ * automatic return (`rejoin` without `back`), so here `kicked` goes too.
+ */
 export function bindAndConnect(state: RoomState, conn: ConnId, id: PlayerId, fx: Fx): RoomState {
   fx.push({ type: 'bind', conn, player: id });
-  return goOnline(updatePlayer(state, id, (p) => (p.removed ? { ...p, removed: false } : p)), id);
+  return goOnline(updatePlayer(state, id, (p) => (p.removed ? { ...withoutKick(p), removed: false } : p)), id);
+}
+
+function withoutKick(p: Player): Player {
+  if (p.kicked === undefined) return p;
+  const { kicked: _kicked, ...rest } = p;
+  return rest;
+}
+
+/** Removed while connected and not yet back (0032 item 5, review round 2). */
+function kicked(state: RoomState, id: PlayerId): boolean {
+  const p = findPlayer(state, id);
+  return p !== undefined && p.removed && p.kicked === true;
 }
 
 /** Rotate the token (0024 item 3) and bind. */
@@ -43,9 +60,18 @@ function withoutRequest(state: RoomState, player: PlayerId): RoomState {
   return { ...state, rejoinRequests: state.rejoinRequests.filter((r) => r.player !== player) };
 }
 
-export function rejoin(state: RoomState, conn: ConnId, token: string, fx: Fx): RoomState {
+/**
+ * `rejoin {token, back?}`. A player the host removed while connected
+ * (`kicked`) comes back only with `back: true`, which the client sends only
+ * from its Rejoin tap; the automatic reconnect of a device that missed its
+ * kick is answered `removed`, so it lands on the removed screen instead of
+ * silently undoing the removal. A player removed while disconnected keeps
+ * the 0019 automatic return.
+ */
+export function rejoin(state: RoomState, conn: ConnId, token: string, back: boolean, fx: Fx): RoomState {
   const p = state.players.find((q) => q.token === token);
   if (!p) return (sendError(fx, conn, 'unknown_token', 'no such agent in this room'), state);
+  if (kicked(state, p.id) && !back) return (sendError(fx, conn, 'removed', 'the host removed this agent'), state);
   return bindAndConnect(state, conn, p.id, fx);
 }
 
@@ -56,7 +82,9 @@ export function rejoinAs(state: RoomState, conn: ConnId, id: PlayerId, token: st
   }
   const p = findPlayer(state, id);
   if (!p || p.presence.connected) return (sendError(fx, conn, 'not_rejoinable', 'that agent is not disconnected'), state);
-  if (!roundInProgress(state)) return admitAs(state, conn, id, token, fx);
+  // A kicked player (removed while connected) is never let back in without the host, between rounds included:
+  // the host removed them on purpose, so "Rejoin as…" always becomes a request (review round 2).
+  if (!roundInProgress(state) && !kicked(state, id)) return admitAs(state, conn, id, token, fx);
   if (state.rejoinRequests.some((r) => r.player === id && r.conn !== conn)) {
     return (sendError(fx, conn, 'rejoin_pending', 'someone already asked to rejoin as that agent'), state);
   }
@@ -92,7 +120,7 @@ export function settleRejoins(state: RoomState, fx: Fx): RoomState {
     if (findPlayer(s, r.player)?.presence.connected) {
       tell(fx, r, 'cancelled');
       s = withoutRequest(s, r.player);
-    } else if (!roundInProgress(s)) {
+    } else if (!roundInProgress(s) && !kicked(s, r.player)) {
       s = admitAs(withoutRequest(s, r.player), r.conn, r.player, r.token, fx);
     }
   }

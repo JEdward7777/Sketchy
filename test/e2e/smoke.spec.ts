@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type BrowserContext } from '@playwright/test';
+import { PROTOCOL_VERSION } from '../../src/shared/protocol';
 
 /** Stage 1.6.3: the shell loads for N players, each in its own browser context. */
 const PLAYERS = 3;
@@ -20,17 +21,17 @@ test('the shell loads in N contexts and each completes the handshake', async ({ 
     for (const page of pages) {
       await expect(page.getByRole('heading', { name: 'Sketchy' })).toBeVisible();
       await expect(page.getByTestId('landing')).toBeVisible();
-      const welcome = await page.evaluate(async (room) => {
+      const welcome = await page.evaluate(async ({ room, v }) => {
         const ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/ws/${room}`);
         const msg = await new Promise<unknown>((resolve, reject) => {
-          ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', v: 1 }));
+          ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', v }));
           ws.onmessage = (e) => resolve(JSON.parse(String(e.data)));
           ws.onerror = () => reject(new Error('socket error'));
         });
         ws.close();
         return msg;
-      }, code);
-      expect(welcome).toMatchObject({ type: 'welcome', v: 1 });
+      }, { room: code, v: PROTOCOL_VERSION });
+      expect(welcome).toMatchObject({ type: 'welcome', v: PROTOCOL_VERSION });
     }
   } finally {
     await Promise.all(ctxs.map((c) => c.close()));

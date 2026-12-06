@@ -62,9 +62,11 @@ describe('lobby model (stages 4.5, 4.6, 4.10)', () => {
     expect(canClaimHost(lobbyState([player('p2')], { hostId: null }), 'p2')).toBe(true);
   });
 
-  it('lets the host remove only a disconnected, not yet removed player', () => {
-    expect(canRemove(player('p1'))).toBe(false);
-    expect(canRemove(player('p1', { connected: false }))).toBe(true);
-    expect(canRemove(player('p1', { connected: false, removed: true }))).toBe(false);
+  it('lets the host remove any agent but themselves, connected or not, not yet removed (0032 item 5)', () => {
+    expect(canRemove(player('p2'), 'p1')).toBe(true);
+    expect(canRemove(player('p2', { connected: false }), 'p1')).toBe(true);
+    expect(canRemove(player('p2', { connected: false, removed: true }), 'p1')).toBe(false);
+    expect(canRemove(player('p1'), 'p1')).toBe(false);
+    expect(canRemove(player('p1', { connected: false }), 'p1')).toBe(false);
   });
 });

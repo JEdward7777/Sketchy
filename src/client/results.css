@@ -267,3 +267,15 @@
 @media (prefers-reduced-motion: reduce) {
   .faker-stamp[data-animate='true'], .vote-line, .podium-agent { animation: none; }
 }
+
+/*
+ * The final screen's actions (0032 item 7): Play again (or the wait for the
+ * host) with Leave beside it as its quieter partner. Stacked on a phone,
+ * side by side once there is room, never crowding the podium above.
+ */
+.final-actions { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+.final-actions > .notice { margin: 0; }
+.btn.final-leave { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); white-space: nowrap; }
+@media (min-width: 30rem), (orientation: landscape) and (max-height: 540px) {
+  .final-actions { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+}

@@ -77,6 +77,26 @@ describe('token store (stage 4.4)', () => {
       expect(tokens.get('ABCD')).toBeNull();
       expect(() => tokens.clear('ABCD')).not.toThrow();
       expect(() => tokens.prune('ABCD')).not.toThrow();
+      expect(() => tokens.setRemoved('ABCD', true)).not.toThrow();
+      expect(tokens.isRemoved('ABCD')).toBe(false);
     }
+  });
+
+  it('keeps a removed marker beside the token; a new token or a clear drops it (0032 item 5)', () => {
+    const tokens = tokenStore(mapStorage());
+    tokens.setRemoved('ABCD', true); // no token: nothing to mark
+    expect(tokens.isRemoved('ABCD')).toBe(false);
+    tokens.set('abcd', 't1');
+    tokens.setRemoved('ABCD', true);
+    expect(tokens.isRemoved('abcd')).toBe(true);
+    expect(tokens.get('ABCD')).toBe('t1');
+    tokens.setRemoved('ABCD', false);
+    expect(tokens.isRemoved('ABCD')).toBe(false);
+    tokens.setRemoved('ABCD', true);
+    tokens.set('ABCD', 't2');
+    expect(tokens.isRemoved('ABCD')).toBe(false);
+    tokens.setRemoved('ABCD', true);
+    tokens.clear('ABCD');
+    expect(tokens.isRemoved('ABCD')).toBe(false);
   });
 });

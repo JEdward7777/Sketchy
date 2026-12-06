@@ -63,6 +63,8 @@ export class RoomConnection {
   private rejoinRetries = 0;
   /** Never reset, even when `error` is cleared, so every error gets a new `n`. */
   private errorCount = 0;
+  /** The player tapped Rejoin after a removal: token rejoins say `back: true` until a `private` arrives (0032 item 5). */
+  private back = false;
 
   constructor(
     code: string,
@@ -103,6 +105,11 @@ export class RoomConnection {
   start(): void {
     this.stopped = false;
     this.deps.tokens.prune(this.snap.code);
+    // Removed by the host before a reload: stay stopped until Rejoin (0032 item 5).
+    if (!this.deps.display && this.deps.tokens.isRemoved(this.snap.code)) {
+      this.update({ status: 'removed' });
+      return;
+    }
     this.connect();
   }
 
@@ -110,6 +117,12 @@ export class RoomConnection {
     this.stopped = true;
     for (const name of [...this.timers.keys()]) this.cancel(name);
     this.detach(1000);
+  }
+
+  /** "Leave this mission" (0032 item 7): forget this room's token so nothing rejoins it, and close cleanly. */
+  leave(): void {
+    this.deps.tokens.clear(this.snap.code);
+    this.stop();
   }
 
   /**
@@ -137,6 +150,19 @@ export class RoomConnection {
   /** After `replaced`: the player chose to play on this device again. Takes the seat back from the other one. */
   takeOver(): void {
     if (this.stopped || this.snap.status !== 'replaced') return;
+    this.attempt = 0;
+    this.connect();
+  }
+
+  /**
+   * After `removed` (0032 item 5): the player tapped Rejoin. Reconnects and
+   * rejoins by the kept token, which the room takes as a removed player's
+   * return (0019 item 1). Never automatic.
+   */
+  comeBack(): void {
+    if (this.stopped || this.snap.status !== 'removed') return;
+    this.deps.tokens.setRemoved(this.snap.code, false);
+    this.back = true;
     this.attempt = 0;
     this.connect();
   }
@@ -253,6 +279,7 @@ export class RoomConnection {
       case 'private':
         // A "Rejoin as…" rotates the token (0024 item 3), so always store the latest.
         this.deps.tokens.set(this.snap.code, msg.view.you.token);
+        this.back = false;
         this.pendingRejoinAs = null;
         this.cancel('rejoinRetry');
         this.update({ you: msg.view.you, round: msg.view.round, identifying: null, rejoinNotice: null, error: null, resuming: false });
@@ -278,7 +305,7 @@ export class RoomConnection {
   /** After `welcome`: reconnect by stored token, or re-ask a pending "Rejoin as…". */
   private identify(): void {
     const token = this.token();
-    if (token) this.transmit({ type: 'rejoin', token }, true);
+    if (token) this.transmit(this.back ? { type: 'rejoin', token, back: true } : { type: 'rejoin', token }, true);
     else if (this.pendingRejoinAs) {
       // A new socket: its own retry budget.
       this.rejoinRetries = 0;
@@ -333,11 +360,16 @@ export class RoomConnection {
   /**
    * Stop for good. The token is dropped only on an explicit `no_room` from
    * the room (protocol.md "No such room"), never on a generic failure; a
-   * version mismatch keeps it so the reload reconnects as the same player.
+   * version mismatch keeps it so the reload reconnects as the same player,
+   * and a removal keeps it so Rejoin returns as the same player (0019).
    */
   private finish(terminal: Terminal): void {
     for (const name of [...this.timers.keys()]) this.cancel(name);
     if (terminal === 'no_room') this.deps.tokens.clear(this.snap.code);
+    if (terminal === 'removed') {
+      this.back = false;
+      this.deps.tokens.setRemoved(this.snap.code, true);
+    }
     this.detach();
     this.update({ status: terminal, identifying: null });
   }

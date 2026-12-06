@@ -73,6 +73,13 @@ export type Effect =
   | { readonly type: 'storeDrawing'; readonly key: string; readonly strokes: readonly WireStroke[] }
   /** Delete every stored drawing of this round (§14: drawings live for the current round only). */
   | { readonly type: 'clearDrawings'; readonly roundNo: number }
+  /**
+   * The host removed this player (0032 item 5): tell every socket still
+   * bound to them (`error {code: "removed"}`) and close it with
+   * `CLOSE_REMOVED`, after this step's frames. A player with no socket
+   * needs nothing.
+   */
+  | { readonly type: 'kick'; readonly player: PlayerId }
   /** The room has been inactive for `ROOM_EXPIRY_MS`: clear storage and close every socket (§14). */
   | { readonly type: 'expireRoom' };
 

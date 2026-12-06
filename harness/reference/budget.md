@@ -269,7 +269,9 @@ provisional format, ahead of the codec in stage 2.10 (re-measured in 7.10):
 Assumptions, as the script's parameters:
 
 - Grid `GRID_W × GRID_H = 800 × (800 × 3 / 4) = 800 × 600`, integer points.
-- 8 colors, 3 sizes (`SPEC.md` §9). Every pointer sample is kept: no
+- 8 colors, 3 sizes (`SPEC.md` §9; 0032 later appended a ninth ink, pink,
+  and `node scripts/measure-strokes.mjs` still prints the codec table
+  below byte for byte, since a color index stays one digit). Every pointer sample is kept: no
   simplification, no duplicate removal, so these are upper bounds per rate.
 - Sampling at `60`, `120` and `240` samples per second of pen-down time
   (display refresh rates; coalesced pointer events can deliver more than one

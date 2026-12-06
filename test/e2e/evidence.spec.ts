@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { assertFakerDomClean, createRoom, domStrings, hasWord, join, recordFrames, shot, stringValues, type Frames } from './round-helpers';
-import { isBareWord, isWholeLiteral } from './secrecy-helpers';
+import { guestStrings } from './fairness-helpers';
+import { bareWordLeak, isWholeLiteral } from './secrecy-helpers';
 
 /**
  * Phase 9 (plan 09 Verification): four contexts against `wrangler dev`
@@ -369,19 +370,22 @@ test('evidence: synced slideshow, live public votes, lock-in, browse, dark card,
     for (const [faker, w, frames] of [[faker1, word, faker1.frames.received.slice(0, faker1Frames)], [faker2, word2, faker2.frames.received]] as const) {
       for (const m of frames) for (const { key, value } of stringValues(m)) if (key !== 'code') expect(hasWord(value, w), `${faker.name}: ${m.type}.${key}`).toBe(false);
     }
+    // Fixed room chrome from an unjoined page: the control for the faker's own page, which never vouches for itself.
+    const guest = new Set(await guestStrings(host.page));
     const checkDom = (r: number, faker: Agent, w: string) => {
       const mine = rounds[r]!;
       const fakerStrings = new Set(mine.get(faker)!.flat());
       const agentStrings = new Set(live.filter((p) => p !== faker).flatMap((p) => mine.get(p)!.flat()));
       const otherRound = new Set([...rounds[1 - r]!.values()].flat(2));
       for (const p of live) {
+        const control = p === faker ? guest : new Set([...fakerStrings, ...guest]);
         for (const strings of mine.get(p)!) {
           for (const s of strings) {
             expect(s.includes('You are the faker'), `${p.name} shows the faker line`).toBe(false);
             // Interface text may mention fakers (the page description does); only text shown to both roles is allowed.
             if (/faker/i.test(s)) expect(fakerStrings.has(s) && agentStrings.has(s), `${p.name} shows a role: ${s}`).toBe(true);
             if (!hasWord(s, w)) continue;
-            expect(isBareWord(s, w), `${p.name} shows the bare word: "${s}"`).toBe(false);
+            expect(bareWordLeak(s, w, control), `${p.name} shows the bare word: "${s}"`).toBe(false);
             // The word can coincide with interface text ("change"): fine only if the faker saw the same string,
             // the other round (another word) showed it, or it is a whole literal in the client source.
             expect(fakerStrings.has(s) || otherRound.has(s) || isWholeLiteral(s), `${p.name} shows the word in "${s}"`).toBe(true);

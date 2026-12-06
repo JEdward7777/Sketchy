@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIELD_MAX_LENGTH, FRAME_MAX_BYTES, PROTOCOL_VERSION, parseClientMessage, utf8ByteLength } from '../../src/shared/protocol';
+import { validateWireStrokes } from '../../src/shared/stroke-codec';
 
 describe('parseClientMessage', () => {
   it('reads hello and ping', () => {
@@ -91,5 +92,20 @@ describe('parseClientMessage: game intents', () => {
   it('counts UTF-8 bytes', () => {
     expect(utf8ByteLength('aé€😀')).toBe(1 + 2 + 3 + 4);
     expect(utf8ByteLength('\ud800')).toBe(3); // a lone surrogate encodes as U+FFFD
+  });
+});
+
+describe('protocol version (0032)', () => {
+  it('is at least 2: a page from before pink (color index 9) must be told to reload, not drop drawings', () => {
+    expect(PROTOCOL_VERSION).toBeGreaterThanOrEqual(2);
+    expect(validateWireStrokes([{ c: 9, s: 0, p: [1, 1] }]).ok).toBe(true);
+  });
+});
+
+describe('rejoin back (0032 item 5, review round 2)', () => {
+  it('reads `back: true`, drops it when absent, and refuses any other value', () => {
+    expect(parseClientMessage(JSON.stringify({ type: 'rejoin', token: 't', back: true }))).toEqual({ type: 'rejoin', token: 't', back: true });
+    expect(parseClientMessage(JSON.stringify({ type: 'rejoin', token: 't' }))).toEqual({ type: 'rejoin', token: 't' });
+    expect(parseClientMessage(JSON.stringify({ type: 'rejoin', token: 't', back: 'yes' }))).toBeNull();
   });
 });

@@ -21,8 +21,13 @@ export type { PrivateView, PublicState } from './core/views';
  * told `error {code: "version"}` and disconnected (decision 0007 item 8), so a
  * deploy mid-evening fails loudly instead of desyncing. Stage 3.1 only added
  * message types, so phase-1 messages keep their shapes and the version stays.
+ *
+ * 2 (decision 0032, phase 14): the palette gained a ninth ink (pink, color
+ * index 9). A page from before it, left open, would refuse every stroke list
+ * holding that index and drop the whole drawing; on 2 it is told `version`
+ * and offered the reload instead.
  */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /** Close code sent with a version mismatch (4000–4999 is application-defined). */
 export const CLOSE_VERSION_MISMATCH = 4000;
@@ -41,6 +46,14 @@ export const CLOSE_REPLACED = 4001;
 export const CLOSE_NO_ROOM = 4004;
 
 /**
+ * Close code when the host removed this socket's player (decision 0032
+ * item 5). Sent after `error {code: "removed"}`; the client should not
+ * reconnect on its own, since its token would rejoin and undo the removal.
+ * Coming back is the player's choice (a Rejoin button, 0019).
+ */
+export const CLOSE_REMOVED = 4003;
+
+/**
  * The largest frame `parseClientMessage` reads, in UTF-8 bytes. A drawing is
  * the largest honest frame, so the stroke safety limit (decision 0009 item 4)
  * bounds every frame.
@@ -53,7 +66,12 @@ export const FIELD_MAX_LENGTH = 256;
 /** An unbound socket joins as a new player (§2). The adapter mints the token. */
 export interface JoinIntent { readonly type: 'join'; readonly name: string; readonly color: string; readonly icon: string }
 /** Reconnect with the token kept in localStorage (§7). */
-export interface RejoinIntent { readonly type: 'rejoin'; readonly token: string }
+/**
+ * `back: true` marks a deliberate return after the host removed this player
+ * (the Rejoin button, 0032 item 5); the automatic reconnect never sends it,
+ * so a device that missed its kick cannot quietly undo the removal.
+ */
+export interface RejoinIntent { readonly type: 'rejoin'; readonly token: string; readonly back?: true }
 /**
  * "Rejoin as…" a disconnected player from a new device (§7, 0019 item 1).
  * Mid-round it only asks the host (decision 0024); the adapter mints a
@@ -129,6 +147,8 @@ export type ErrorCode =
   | 'bad_settings'
   | 'not_enough_players'
   | 'not_removable'
+  /** The host removed this agent (0032 item 5): sent to their sockets before `CLOSE_REMOVED`, and to any frame they still send. */
+  | 'removed'
   | 'host_connected'
   | 'rejoin_pending'
   | 'no_request'
@@ -220,7 +240,8 @@ function parseIntent(msg: Record<string, unknown>): GameIntent | null {
         ? { type: 'join', name: msg.name, color: msg.color, icon: msg.icon }
         : null;
     case 'rejoin':
-      return isField(msg.token) ? { type: 'rejoin', token: msg.token } : null;
+      if (!isField(msg.token) || (msg.back !== undefined && msg.back !== true)) return null;
+      return msg.back === true ? { type: 'rejoin', token: msg.token, back: true } : { type: 'rejoin', token: msg.token };
     case 'rejoinAs':
       return isField(msg.playerId) ? { type: 'rejoinAs', playerId: msg.playerId } : null;
     case 'host:settings': {

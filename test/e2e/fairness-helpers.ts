@@ -1,6 +1,6 @@
 import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { createRoom, domStrings, hasWord, join, stringValues, type Frames } from './round-helpers';
-import { isBareWord, isWholeLiteral } from './secrecy-helpers';
+import { bareWordLeak, isWholeLiteral } from './secrecy-helpers';
 
 /**
  * Helpers for the phase-11 fairness E2E (fairness*.spec.ts): N contexts in
@@ -274,16 +274,47 @@ export function assertFramesSecret(agents: readonly Agent[]): void {
 }
 
 /**
- * No DOM string outside a held envelope shows the faker line; one that is
- * just the word fails, and one holding it passes only as a whole literal
- * of the client source (the deck has words like "envelope").
+ * The DOM strings of an unjoined page opened in `page`'s room (a fresh
+ * context, so no token): the room's fixed chrome, from a page that never
+ * knew any word (O-27). Empty when `page` is not on a room path.
  */
-export async function assertDomSecret(pages: readonly Page[], word: string): Promise<void> {
+export async function guestStrings(page: Page): Promise<string[]> {
+  const room = /\/join\/[A-Z]+/.exec(new URL(page.url()).pathname)?.[0];
+  const browser = page.context().browser();
+  if (!room || !browser) return [];
+  const ctx = await browser.newContext();
+  try {
+    const guest = await ctx.newPage();
+    await guest.goto(room);
+    await expect(guest.getByTestId('join-form')).toBeVisible();
+    return await domStrings(guest);
+  } finally {
+    await ctx.close();
+  }
+}
+
+/**
+ * No DOM string outside a held envelope shows the faker line; one that is
+ * just the word fails (`bareWordLeak`), and one holding it passes only as a
+ * whole literal of the client source (the deck has words like "envelope").
+ *
+ * The control strings (O-27) for each scanned page come from an unjoined
+ * page opened in the same room (`guestStrings`) plus `controls`, pages that
+ * never knew the word (the faker's, a waiting late joiner's), **other than
+ * the page itself**: a page never vouches for its own strings (review round
+ * 3), or a word it showed would excuse itself.
+ */
+export async function assertDomSecret(pages: readonly Page[], word: string, controls: readonly Page[] = []): Promise<void> {
+  const guest = await guestStrings(pages[0]!);
+  const strings = new Map<Page, string[]>();
+  for (const c of controls) strings.set(c, await domStrings(c));
   for (const page of pages) {
     await expect(page.getByTestId('envelope-letter')).toHaveCount(0);
+    const control = new Set(guest);
+    for (const c of controls) if (c !== page) for (const s of strings.get(c)!) control.add(s);
     for (const s of await domStrings(page)) {
       expect(s.includes(FAKER_LINE), `DOM shows the faker line: ${s}`).toBe(false);
-      expect(isBareWord(s, word), `DOM shows the word: ${s}`).toBe(false);
+      expect(bareWordLeak(s, word, control), `DOM shows the word: ${s}`).toBe(false);
       if (hasWord(s, word)) expect(isWholeLiteral(s), `DOM string holds the word: ${s}`).toBe(true);
     }
   }

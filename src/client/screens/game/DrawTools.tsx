@@ -1,11 +1,11 @@
 /**
- * Drawing tools (stage 8.5, `SPEC.md` §9): the eight ink colors, three
+ * Drawing tools (stage 8.5, `SPEC.md` §9): the nine ink colors (pink appended by 0032), three
  * brush sizes, the eraser (a stroke in the background color, 0009 item 1),
  * undo, clear behind a confirmation, and Done. Every control is at least
  * the `--tap` size.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BRUSH_SIZES, PALETTE } from '../../../shared/stroke-format';
 import { Button } from '../../components/ui';
 import { INK_COLORS, type Tool } from '../../game/stroke-capture';
@@ -18,6 +18,7 @@ export function DrawTools({
   onUndo,
   onClear,
   onDone,
+  extra,
 }: {
   tool: Tool;
   onTool: (t: Tool) => void;
@@ -25,6 +26,8 @@ export function DrawTools({
   onUndo: () => void;
   onClear: () => void;
   onDone: () => void;
+  /** Shown before Undo (the narrow-phone read-aloud button, 0032 item 4): that row has room to spare, the sizes row does not. */
+  extra?: ReactNode;
 }) {
   const [confirming, setConfirming] = useState(false);
   // After Keep or Shred, focus goes back to Clear (or Undo, Clear being disabled once shredded), not to the page.
@@ -111,6 +114,7 @@ export function DrawTools({
         </button>
       </div>
       <div className="row tool-row">
+        {extra}
         <Button ref={undoRef} variant="ghost" onClick={onUndo} disabled={!canUndo} data-testid="undo">
           Undo
         </Button>
