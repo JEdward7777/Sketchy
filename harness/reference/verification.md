@@ -426,21 +426,25 @@ npm run test:e2e                  # playwright test
   checks the room code, and opens the host's panel on judging at 667×375,
   740×360, 844×390 and 932×430; fairness-drops 11.7.5 opens a 1280×720
   display that shows "Mission paused" while frozen and drops it on resume.
-- **Second playtest (phase 14, decision 0032)**: unit
+- **Second playtest (phase 14, decisions 0032 and 0033)**: unit
   `test/unit/core/remove-connected.test.ts` (a connected agent removed:
   refused for the host and for non-hosts; all-locked, all-judged and the
-  pause count drop them; a connected seated one removed in briefing or draw
-  scrubs the round, faker or not, while a disconnected one or a waiting
-  late joiner does not; a frame they still send gets `removed`),
+  pause count drop them; in briefing or draw a non-faker's removal lets the
+  round go on (the draw ends at once if they were the last drawer out) and
+  the faker's scrubs it, also deferred behind a pause (decision 0033); a
+  frame they still send gets `removed`),
   `test/unit/core/secrecy-remove.test.ts` (twin rooms, the removed agent
-  the faker in one and not the other, removal in dealing through browse:
-  identical public state, deadlines, effects and other views up to unmask,
-  no exemption), the removed marker in `token-store`, a reload staying
+  the faker in one and not the other: removal in the slideshow or browse
+  leaves public state, deadlines, effects and other views identical up to
+  unmask; removal in dealing, briefing or draw differs by the scrub alone,
+  A being B with `cancelRound` applied and its effects B's plus
+  `clearDrawings`), the removed marker in `token-store`, a reload staying
   removed, `PROTOCOL_VERSION` ≥ 2, the palette and `cardSpeech`
   checks, `RoomConnection`'s `removed` terminal, `comeBack` and `leave`, and
   the index.html pre-CSS background against `--paper`. DO
   `test/do/remove-connected.test.ts`: the kicked socket gets `error
-  removed` and close 4003, the round is scrubbed at once, a tokenless
+  removed` and close 4003, the draw ends at once without them (a
+  non-faker, the last drawer out), removing the faker scrubs it, a tokenless
   socket does not reinstate them, a plain token rejoin is refused with
   `removed` and `rejoin {back: true}` returns them; also a removal inside
   the blip grace (no socket to kick) stays put across the phone's token
@@ -461,11 +465,13 @@ npm run test:e2e                  # playwright test
   rows overflowing; countdown digits inside the pill; Done beside Undo and
   in view; no sideways scroll; the canvas no smaller than without the
   button; nine inks in view), a double tap on Remove (and a confirm inside 400 ms)
-  sends nothing, the host removes a connected agent mid-draw and the round
-  is scrubbed while the removed phone waits on its Rejoin, also across a
-  reload, then at
+  sends nothing, the host removes a connected non-faker mid-draw and the
+  round goes on to the slideshow while the removed phone waits on its
+  Rejoin, also across a reload, then at
   final a non-host leaves, reloads to the landing, re-enters the code to a
-  join form, and the host's Play again still works.
+  join form, and the host's Play again still works. A second test removes
+  the connected faker mid-draw (a new room until the faker is not the
+  host) and every other phone shows the scrubbed screen.
 - **Screenshots:** `SKETCHY_SHOTS=<dir> npx playwright test test/e2e/round.spec.ts test/e2e/draw-layout.spec.ts` (and `results.spec.ts` for unmask, guess, judging, results and the podium; the three `fairness-*.spec.ts` for the pause, scrubbed, host menu, claim and on-deck screens; `narrator.spec.ts` and `rules.spec.ts` for the toggle, the rules sheet on every screen and the 320 px header; `display.spec.ts` for the display at 1920×1080 in every phase plus the phone landing and lobby; `tools.spec.ts` for the short-landscape tools button)
   writes phone-size light and dark screenshots of the briefing, held
   envelope, draw (portrait, landscape, reconnecting) and waiting screens there (`shot`); without the variable

@@ -15,9 +15,9 @@
 import { isValidCycles, startProgress, seatRoundRoster } from '../game-length';
 import type { JoinIntent, PlayerIntent, SettingsPatch } from '../protocol';
 import { sendError, type Fx } from './io';
-import { releaseHostHold, unpause } from './presence';
+import { releaseHostHold } from './presence';
 import { admit, bindAndConnect } from './rejoin';
-import { cancelRound, cancellable, startRound } from './round';
+import { startRound } from './round';
 import { MAX_PLAYERS, MIN_PLAYERS, NAME_MAX_LENGTH, PLAYER_COLORS, SPY_ICONS } from './rules';
 import { activeCount, findPlayer, updatePlayer, type ConnId, type Player, type PlayerId, type RoomState } from './state';
 
@@ -90,32 +90,27 @@ function start(state: RoomState, conn: ConnId, now: number, fx: Fx): RoomState {
  * color and score and can return (0019); a round under way finishes as
  * seated (0019 item 4), which needs nothing here because the roster is fixed.
  *
- * A removed player counts as disconnected at once, blip grace or not: every
- * wait (all done drawing, all locked, all judged, the pause count) reads
- * `connected`, so a removed agent stops holding any of them in this same
- * step, exactly as one who went dark and was removed. The `kick` effect has
- * the adapter tell any socket still bound to them and close it.
+ * A removed player counts as disconnected at once, blip grace or not, so
+ * every rule that reads `connected` drops them in this same step through
+ * `settle` (reduce.ts): all done drawing, all locked, all judged, the
+ * pause count, and the §7 faker-disconnect cancel. So during dealing,
+ * briefing or draw the round is scrubbed only if they were the faker
+ * (decision 0033, amends 0032's always-scrub); anyone else's round goes on
+ * without them. The owner accepts that this tells the host a removed
+ * player was not the faker. A cancel waiting behind a pause waits as for a
+ * faker who went dark.
  *
- * Secrecy (0032 item 5 refinement): removing a seated player who is
- * *connected* during dealing, briefing or draw always scrubs the round like
- * the §7 cancel, faker or not. Otherwise the §7 faker-disconnect cancel
- * would fire only for the faker, and the host could test anyone: a round
- * that carries on would prove them innocent. A player already disconnected
- * changes nothing here: the cancel (or its absence) already happened, in
- * public, when their grace ran out (0012). A waiting late joiner is not on
- * the roster, cannot be the faker, and does not scrub anything.
+ * The `kick` effect has the adapter tell any socket still bound to them
+ * and close it; `kicked` keeps a device that never heard it from undoing
+ * the removal with its automatic token rejoin (0032 item 5).
  */
-function remove(state: RoomState, conn: ConnId, host: PlayerId, target: PlayerId, now: number, fx: Fx): RoomState {
+function remove(state: RoomState, conn: ConnId, host: PlayerId, target: PlayerId, fx: Fx): RoomState {
   if (target === host) return (sendError(fx, conn, 'not_removable', 'the host cannot remove themselves'), state);
   const p = findPlayer(state, target);
   if (!p || p.removed) return (sendError(fx, conn, 'not_removable', 'no such agent, or already removed'), state);
   fx.push({ type: 'kick', player: target });
-  // Removed while connected: the kick may never reach the device (review round 2), so its token rejoin must not undo this.
   const kicked = p.presence.connected || p.presence.online;
-  const next = updatePlayer(state, target, (q) => ({ ...q, removed: true, ...(kicked ? { kicked: true } : {}), presence: { online: false, connected: false, graceUntil: null } }));
-  const seated = state.round?.roster.includes(target) ?? false;
-  // A pause freezes the round, not the cancel: lift it first, as the 0023 restart does.
-  return p.presence.connected && seated && cancellable(state) ? cancelRound(unpause(next, now), now, fx) : next;
+  return updatePlayer(state, target, (q) => ({ ...q, removed: true, ...(kicked ? { kicked: true } : {}), presence: { online: false, connected: false, graceUntil: null } }));
 }
 
 /** 0010: any connected player may take the role while the host is disconnected (after the grace). */
@@ -148,7 +143,7 @@ export function lobbyIntent(
     case 'host:start':
       return start(state, conn, now, fx);
     case 'host:remove':
-      return remove(state, conn, player, intent.playerId, now, fx);
+      return remove(state, conn, player, intent.playerId, fx);
     case 'host:claim':
       return claim(state, conn, player, now, fx);
     case 'host:admit':

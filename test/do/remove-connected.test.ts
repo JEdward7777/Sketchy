@@ -1,9 +1,9 @@
 /**
  * Decision 0032 item 5 (stage 14.5) through real sockets: the host removes
  * an agent who is still connected. Their socket is told `removed` and
- * closed with `CLOSE_REMOVED`; mid-draw the round is scrubbed whether or not
- * they were the faker (secrecy, review round 1); nothing but their own token
- * rejoin (the Rejoin button) brings them back.
+ * closed with `CLOSE_REMOVED`; mid-draw the round goes on without them, or
+ * is scrubbed if they were the faker (decision 0033); nothing but their own
+ * deliberate token rejoin (the Rejoin button, `back: true`) brings them back.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { CLOSE_REMOVED } from '../../src/shared/protocol';
@@ -51,7 +51,7 @@ async function tokenRejoin(game: Game, i: number, back: boolean): Promise<string
 }
 
 describe('removing a connected agent (0032 item 5)', () => {
-  it('mid-draw: the socket is told and closed, the round is scrubbed, and only their token rejoin returns them', async () => {
+  it('mid-draw: the socket is told and closed, the draw ends without them, and only their deliberate rejoin returns them', async () => {
     const game = await newGame(4);
     const faker = await toDraw(game);
     const x = game.ids.map((_, i) => i).find((i) => i !== game.host && i !== faker)!;
@@ -64,9 +64,10 @@ describe('removing a connected agent (0032 item 5)', () => {
     expect(await kicked.nextError()).toBe('removed');
     expect((await kicked.nextClose()).code).toBe(CLOSE_REMOVED);
     let st = await sync(game, [game.host]);
-    // No alarm fired: a connected agent removed mid-draw scrubs the round at once, faker or not.
-    expect(st.phase.name).toBe('scrubbed');
+    // No alarm fired: everyone else had filed, so removing the last drawer ends the draw at once (0033: no scrub for a non-faker).
+    expect(st.phase.name).toBe('slideshow');
     expect(st.players[x]).toMatchObject({ removed: true, connected: false });
+    expect(st.round!.cards).not.toContain(game.ids[x]);
 
     // A socket that opens without a token (what a client that does not
     // auto-rejoin leaves behind) is a guest: nothing reinstates x.
@@ -84,7 +85,7 @@ describe('removing a connected agent (0032 item 5)', () => {
     assertGameSecrecy(game.opened, game.you.map((y) => y.token), game.truth);
   });
 
-  it('removing the connected faker mid-draw scrubs the round the same way (§7, 0012)', async () => {
+  it('removing the connected faker mid-draw scrubs the round, as a faker who went dark (§7, 0012, 0033)', async () => {
     for (let attempt = 0; attempt < 8; attempt++) {
       const game = await newGame(4);
       const faker = await toDraw(game);

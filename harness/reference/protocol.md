@@ -244,7 +244,7 @@ sending socket only.
 | `host:next {seq}` | host | Continue now (0004 rule 4): the briefing → draw; round results → next round, or final results once `totalRounds` rounds are complete (0020 item 2); final results → **Play again** (lobby, 0014 item 2). Elsewhere `wrong_phase`; while paused `paused`. `seq` is the `PublicState.seq` the tap was made in; any other `seq` is ignored silently, so a duplicate continue never skips a phase (rule 6). |
 | `host:hold` | host | Briefing and round results. A tap anywhere on the host's screen except Continue (0004 rule 3) — **not** a press on the briefing envelope (0017). Pushes the fill start to `HOLD_REARM_MS` after the tap. Ignored from anyone else and while paused. Holds and narration survive a reload inside the blip grace; they end when the host is disconnected (the grace ran out, 0012 item 2) or the role moves (0010). The fill then starts at the beat's own start if no hold or narration had moved it, otherwise at the release instant, so the continue deadline is never before the release (0004 rule 5). Clients should throttle it (0004 "Revisit if"). |
 | `host:narration {speaking}` | host | Briefing and round results. The host's narrator started/stopped (0004 rule 2). The fill waits while speaking, capped server-side at `NARRATION_CAP_MS` after the start; a host going offline counts as stopped (rule 5). |
-| `host:remove {playerId}` | host | Any player but the host, connected or not (0032 item 5, was disconnected only); keeps token, seat, color, score (0019); a connected one is told `removed` and their socket closed with 4003; a connected seated one during dealing, briefing or draw scrubs the round, faker or not. |
+| `host:remove {playerId}` | host | Any player but the host, connected or not (0032 item 5, was disconnected only); keeps token, seat, color, score (0019); a connected one is told `removed` and their socket closed with 4003; during dealing, briefing or draw the round is scrubbed only if they are the faker (decision 0033). |
 | `host:claim` | any player | Only while the host has `connected: false` (0010). First accepted claim wins. |
 | `host:admit {playerId, approve}` | host | Approve or decline the pending "Rejoin as…" for `playerId` (0024 item 2). |
 | `draw:done {strokes}` | roster player, draw | Wire strokes (`src/shared/stroke-codec.ts`), validated by `decodeStrokes`; accepted strictly before `closesAt` (at `closesAt` the draw has closed). One per player per round. |
@@ -412,15 +412,16 @@ the instant to arm the one alarm for (null after expiry).
   that reads `connected` stops counting them in the same step, and emits
   `kick {player}`. A player intent from a removed player (a frame already
   in flight from the kicked socket) is refused with `removed`.
-- Secrecy (0032 item 5 refinement, review round 1): removing a seated
-  player who is `connected` (blip grace included) during dealing, briefing
-  or draw always scrubs the round like the §7 cancel (`cancelRound`, after
-  lifting any pause), faker or not; otherwise the cancel would fire only
-  for the faker and a carried-on round would prove the removed player
-  innocent. Removing an already-disconnected player changes nothing (the
-  §7 cancel already happened, or not, in public at their grace's end); a
-  waiting late joiner is not on the roster and scrubs nothing. From the
-  slideshow on no rule reads the faker's presence before unmask
+- Removal and the faker (decision 0033, amends 0032's review-round-1
+  always-scrub): during dealing, briefing or draw the round is scrubbed only
+  when the removed player is the faker, through the ordinary §7
+  faker-disconnect cancel in `settle` (removal marks them disconnected; a
+  cancel waiting behind a pause waits as for a faker who went dark).
+  Removing anyone else, connected or not, lets the round go on without
+  them; if they were the last drawer out, the draw ends at once. The owner
+  accepts that this tells the host a removed player was not the faker. From
+  the slideshow on removal stays role-blind until unmask, and before the
+  slideshow the faker's and a non-faker's removal differ by the scrub alone
   (`test/unit/core/secrecy-remove.test.ts` compares twin rooms).
 - **Removed while connected (review round 2):** the kick reaches only a
   live socket. A player inside the blip grace, or a sleeping phone's

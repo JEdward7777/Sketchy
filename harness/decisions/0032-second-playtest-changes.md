@@ -1,7 +1,7 @@
 # 0032 — Second playtest: pink, TV without a seat, read-aloud word, kick anyone, reshow QR, leave at the end
 
 - **Date:** 2026-12-06
-- **Status:** accepted (owner request, 2026-12-06 playtest); amends 0009 item 1 (palette), 0019 (who can be removed)
+- **Status:** accepted (owner request, 2026-12-06 playtest); amends 0009 item 1 (palette), 0019 (who can be removed); item 5 amended by 0033 (scrub only for the faker)
 - **Stage:** 14 (from the second family playtest)
 
 ## Decision

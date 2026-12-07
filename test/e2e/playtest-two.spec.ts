@@ -12,8 +12,9 @@ import { createRoom, join, shot } from './round-helpers';
  * - 14.4: the read-aloud button, the same markup for faker and agent,
  *   speaking each one's own card on that phone only, sending nothing;
  * - 14.5: the host removes a connected agent mid-draw (a double tap never
- *   confirms), the round is scrubbed, the removed phone stops, stays
- *   stopped across a reload, and offers Rejoin;
+ *   confirms); a non-faker's round goes on, the faker's is scrubbed
+ *   (decision 0033); the removed phone stops, stays stopped across a
+ *   reload, and offers Rejoin;
  * - 14.6: tapping the header's room code shows the code and join QR;
  * - 14.7: "Leave this mission" on the final results;
  * - 14.1 / 14.4 / O-28: the draw screen (host and agent) swept over a grid
@@ -139,8 +140,9 @@ test('14.4–14.7 in one game: read aloud, room-code QR, removing a connected ag
     await expect(gone.page.getByTestId('removed')).toBeVisible();
     await expect(gone.page.getByTestId('removed')).toContainText('The host removed you from the mission');
     await shot(gone.page, '14-removed');
-    // Removing a connected agent mid-draw scrubs the round for everyone, faker or not (secrecy), then a fresh round deals.
-    for (const a of agents.filter((x) => x !== gone)) await expect(a.page.getByTestId('scrubbed')).toBeVisible({ timeout: 15_000 });
+    // A non-faker removed mid-draw: the round goes on without them (decision 0033); everyone else had filed, so the slideshow starts.
+    for (const a of agents.filter((x) => x !== gone)) await expect(a.page.getByTestId('evidence')).toBeVisible({ timeout: 15_000 });
+    expect(lastState(host.frames).round!.cards).not.toContain(gone.id);
     // No reconnect on its own, not even after a reload: still the removed panel, and still removed in state.
     const rejoins = () => gone.frames.sent.filter((m) => m.type === 'rejoin').length;
     const sentBefore = rejoins();
@@ -188,4 +190,31 @@ test('14.4–14.7 in one game: read aloud, room-code QR, removing a connected ag
   } finally {
     await closeAll(agents);
   }
+});
+
+test('14.5 / 0033: the host removes the connected faker mid-draw and the round is scrubbed', async ({ browser }) => {
+  test.setTimeout(120_000);
+  // The faker is random and the host cannot be removed: up to 6 rooms until the faker is someone else.
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const { agents } = await startGame(browser, ['Host', 'Bea', 'Cal', 'Dee'], { draw: 90, slide: 1, vote: 30, guess: 10 });
+    const host = agents[0]!;
+    try {
+      const r = await roles(agents);
+      if (r.faker === host) continue;
+      const faker = r.faker!;
+      await skipBriefing(host);
+      for (const a of agents) await expect(a.page.getByTestId('draw')).toBeVisible({ timeout: 30_000 });
+      await host.page.getByTestId('host-menu').click();
+      const tools = host.page.getByTestId('host-tools');
+      await tools.getByRole('button', { name: `Remove ${faker.name}` }).click();
+      await host.page.waitForTimeout(450);
+      await tools.getByRole('button', { name: `Yes, remove ${faker.name}` }).click();
+      await expect(faker.page.getByTestId('removed')).toBeVisible();
+      for (const a of agents.filter((x) => x !== faker)) await expect(a.page.getByTestId('scrubbed')).toBeVisible({ timeout: 15_000 });
+      return;
+    } finally {
+      await closeAll(agents);
+    }
+  }
+  throw new Error('the host was the faker in every room');
 });

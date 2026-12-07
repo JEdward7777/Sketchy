@@ -7,9 +7,10 @@ import { RoomDriver, STROKES } from '../../helpers/room';
  * Decision 0032 item 5 (stage 14.5): the host removes any agent but
  * themselves, connected or not. A removed agent counts as disconnected at
  * once, so no wait counts them: all-locked (0016), all-judged (0013), the
- * pause count (0011). Removing a connected seated agent during dealing,
- * briefing or draw always scrubs the round (secrecy: the §7 cancel must not
- * tell the faker apart). Their sockets get the adapter's `kick`.
+ * pause count (0011). During dealing, briefing or draw the round is
+ * scrubbed only when the removed agent is the faker, through the §7
+ * faker-disconnect cancel (decision 0033, amends 0032's always-scrub);
+ * anyone else's round goes on. Their sockets get the adapter's `kick`.
  */
 
 const pub = (r: RoomDriver) => projectPublic(r.state);
@@ -112,40 +113,50 @@ describe('removing a connected agent (0032 item 5)', () => {
     expect(r.state.players.find((p) => p.id === b)!.kicked).toBeUndefined();
   });
 
-  it('mid-draw, a connected agent removed scrubs the round whether or not they are the faker (0032 item 5 refinement)', () => {
+  it('mid-draw, a connected non-faker removed: the round goes on, and if they were the last drawer out the draw ends at once (0033)', () => {
     const { r, host } = drawing(5);
     const gone = bystander(r, host);
     for (const id of r.state.round!.roster.filter((id) => id !== gone)) r.intent(id, { type: 'draw:done', strokes: STROKES });
-    const progress = r.state.progress;
+    expect(r.phase).toBe('draw'); // still waiting on `gone`
     const fx = r.intent(host, { type: 'host:remove', playerId: gone });
-    expect(r.phase).toBe('scrubbed');
-    expect(fx).toContainEqual({ type: 'clearDrawings', roundNo: 1 });
-    // Not counted toward the game length, no points (§7 cancel).
-    expect(r.state.progress).toEqual(progress);
-    expect(pub(r).players.every((p) => p.score === 0)).toBe(true);
-    // The next round seats everyone else, with a fresh faker who is never the removed agent.
-    r.fireNext();
-    r.deal();
-    expect(r.state.round!.no).toBe(2);
-    expect(r.state.round!.roster).not.toContain(gone);
-    expect(r.faker).not.toBe(gone);
+    expect(fx.some((e) => e.type === 'clearDrawings')).toBe(false);
+    expect(r.phase).toBe('slideshow');
+    // Removed before the slideshow: no card, so no vote target (0007 item 7, 0019 item 5).
+    expect(pub(r).round!.cards).not.toContain(gone);
+    expect(pub(r).round!.cards).toHaveLength(4);
   });
 
-  it('in the briefing too, and while paused (the pause lifts and the round is scrubbed)', () => {
+  it('in the briefing, a non-faker removed leaves the round going; the faker removed scrubs it (0033)', () => {
     const r = new RoomDriver(3);
     const [host] = r.joinMany(4);
     r.start(host!);
     expect(r.phase).toBe('briefing');
     r.intent(host!, { type: 'host:remove', playerId: bystander(r, host!) });
+    expect(r.phase).toBe('briefing');
+    expect(r.faker).not.toBe(host);
+    const progress = r.state.progress;
+    const fx = r.intent(host!, { type: 'host:remove', playerId: r.faker });
     expect(r.phase).toBe('scrubbed');
+    expect(fx).toContainEqual({ type: 'clearDrawings', roundNo: 1 });
+    expect(r.state.progress).toEqual(progress); // not counted (§7 cancel)
+  });
 
-    const { r: q, host: h } = drawing(3, 4);
-    const [x, y] = q.state.round!.roster.filter((id) => id !== h);
-    q.offline(x!);
-    q.advance(BLIP_GRACE_MS);
-    expect(pub(q).paused).not.toBeNull();
-    q.intent(h, { type: 'host:remove', playerId: y! });
-    expect(q.phase).toBe('scrubbed');
+  it('the faker removed while the round is paused: the cancel waits behind the pause, as for a faker who went dark (0033, 0011 item 4)', () => {
+    let ctx = drawing(5, 4);
+    for (let seed = 5; ctx.r.faker === ctx.host; seed++) ctx = drawing(5, seed);
+    const { r, host } = ctx;
+    const others = r.state.round!.roster.filter((id) => id !== host && id !== r.faker);
+    for (const id of others) r.offline(id);
+    r.advance(BLIP_GRACE_MS);
+    expect(pub(r).paused).not.toBeNull();
+    r.intent(host, { type: 'host:remove', playerId: r.faker });
+    expect(r.phase).toBe('draw');
+    expect(pub(r).paused).not.toBeNull();
+    // Two agents return: 3 are active, the pause lifts, and the deferred cancel scrubs the round.
+    r.online(others[0]!);
+    expect(r.phase).toBe('draw');
+    r.online(others[1]!);
+    expect(r.phase).toBe('scrubbed');
   });
 
   it('an already-disconnected agent removed mid-draw changes nothing about the round (0012 made it public)', () => {
@@ -160,7 +171,7 @@ describe('removing a connected agent (0032 item 5)', () => {
     expect(r.phase).toBe('slideshow');
   });
 
-  it('a waiting late joiner removed mid-draw scrubs nothing: they cannot be the faker', () => {
+  it('a waiting late joiner removed mid-draw scrubs nothing', () => {
     const { r, host } = drawing(4);
     const late = r.join('Late', 'sky');
     r.intent(host, { type: 'host:remove', playerId: late });
