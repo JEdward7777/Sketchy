@@ -111,7 +111,7 @@
 }
 
 /* A short landscape phone: two columns so the card fits without much scrolling. */
-@media (orientation: landscape) and (max-height: 540px) {
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 401px) {
   .pause-overlay { align-items: start; }
   /* Two columns: why and the host's End game on the left, who went dark, the claim and requests on the right. */
   .pause-card { width: min(100%, 44rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--space-4); padding: var(--space-3) var(--space-4); }

@@ -6,10 +6,11 @@
  *
  * - One pointer draws at a time; a second finger is ignored, so a palm or
  *   a pinch never adds a stray stroke.
- * - `touch-action: none` on the canvas (and the draw screen) plus
- *   non-passive touch listeners keep the page from scrolling or zooming
- *   while drawing (8.4); iOS's own `gesturestart` pinch is cancelled by
- *   the draw screen.
+ * - `touch-action: none` on the canvas plus non-passive touch listeners
+ *   (and, for older iOS, cancelled `gesturestart` / `gesturechange` on the
+ *   canvas element itself) keep a stroke from scrolling or zooming the
+ *   page (8.4). Only the canvas blocks pan and pinch: the rest of the
+ *   draw screen lets a pinch through (decision 0034).
  * - Coalesced pointer events are read when the browser offers them, so a
  *   fast stroke keeps its shape.
  * - Painting happens at most once per animation frame, and repaints the
@@ -78,15 +79,20 @@ export function DrawCanvas({
   useEffect(() => schedule(), [version, schedule]);
 
   // React attaches touch listeners as passive; these must be able to cancel scrolling on older iOS.
+  // WebKit's gesture events go on the canvas only: on the document they would block pinch page-wide (0034).
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const stop = (e: TouchEvent) => e.preventDefault();
+    const stop = (e: Event) => e.preventDefault();
     canvas.addEventListener('touchstart', stop, { passive: false });
     canvas.addEventListener('touchmove', stop, { passive: false });
+    canvas.addEventListener('gesturestart', stop);
+    canvas.addEventListener('gesturechange', stop);
     return () => {
       canvas.removeEventListener('touchstart', stop);
       canvas.removeEventListener('touchmove', stop);
+      canvas.removeEventListener('gesturestart', stop);
+      canvas.removeEventListener('gesturechange', stop);
     };
   }, []);
 

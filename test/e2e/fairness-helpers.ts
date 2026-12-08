@@ -1,4 +1,4 @@
-import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from '@playwright/test';
 import { createRoom, domStrings, hasWord, join, stringValues, type Frames } from './round-helpers';
 import { bareWordLeak, isWholeLiteral } from './secrecy-helpers';
 
@@ -53,9 +53,9 @@ function sharedRecorder(page: Page, frames: Frames): void {
   });
 }
 
-export async function openAgent(browser: Browser, name: string, color: string): Promise<Agent> {
+export async function openAgent(browser: Browser, name: string, color: string, options?: BrowserContextOptions): Promise<Agent> {
   const frames: Frames = { received: [], sent: [] };
-  const ctx = await browser.newContext();
+  const ctx = await browser.newContext(options);
   ctx.setDefaultTimeout(15_000);
   const page = await ctx.newPage();
   sharedRecorder(page, frames);
@@ -70,15 +70,18 @@ export interface Timers {
   guess: number;
 }
 
-/** A room with `names.length` agents (the first is the host), Custom timers and 1 cycle, started. `setup` runs on each context before it opens a page. */
+/**
+ * A room with `names.length` agents (the first is the host), Custom timers and 1 cycle, started. `setup` runs on each context before it opens a page;
+ * `context` gives an agent's context options (say, a laptop instead of the default phone).
+ */
 export async function startGame(
   browser: Browser,
   names: readonly string[],
   timers: Timers,
-  opts: { start?: boolean; setup?: (a: Agent) => Promise<void> } = {},
+  opts: { start?: boolean; setup?: (a: Agent) => Promise<void>; context?: (index: number) => BrowserContextOptions | undefined } = {},
 ): Promise<{ code: string; agents: Agent[] }> {
   const colors = ['red', 'blue', 'green', 'purple', 'orange', 'teal'];
-  const agents = await Promise.all(names.map((n, i) => openAgent(browser, n, colors[i]!)));
+  const agents = await Promise.all(names.map((n, i) => openAgent(browser, n, colors[i]!, opts.context?.(i))));
   // Before any page loads: init scripts (a stubbed speech engine, stored settings) apply from the first navigation.
   if (opts.setup) for (const a of agents) await opts.setup(a);
   const host = agents[0]!;

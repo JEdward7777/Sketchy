@@ -193,3 +193,50 @@ html.display-mode body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .display-body, .display-envelope, .display-drawing, .display-filed { animation: none; }
 }
+
+/*
+ * Stage 14.9 (owner report 2026-12-07): browser zoom shrinks the CSS
+ * viewport (a 1366×768 laptop at 300% lays out at 455×256), and the fixed
+ * one-viewport TV layout above then clipped everything but a sliver of the
+ * headline, with the page unable to scroll: "the screen went blank". Below
+ * TV proportions the display becomes an ordinary page: one column, the
+ * bar stacked, everything at its natural size, scrolling when it is long.
+ * Swept over every phase at ZOOM_SIZES in test/e2e/zoom.spec.ts.
+ */
+@media (max-width: 799px), (max-height: 479px) {
+  html.display-mode body { overflow: auto; }
+  .display {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+    grid-template-rows: auto auto;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+  .display-bar { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-2); }
+  .display-meta { flex-wrap: wrap; justify-content: center; }
+  .display-split,
+  .display-lobby,
+  .display-unmask { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .display-split:not(.display-evidence) { margin-block: 0; }
+  .display-body > .display-stack, .display-body > .display-center { margin-block: 0; }
+  .display-side { overflow: visible; }
+  .display-unmask .faker-stamp { zoom: 1; }
+  .display-qr svg { width: min(70vw, 16rem); }
+  .display-roster { grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); }
+  .display-agents { grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr)); }
+  .display-envelope-stage { height: auto; }
+  .display-envelope { width: min(100%, 18rem); }
+  /* The size-contained stages measured the screen's height; here the page scrolls, so cards take the width instead. */
+  .display-main .evidence-stage { flex: none; container-type: normal; }
+  .display-main .evidence-stage > div { height: auto; }
+  .display-main .evidence-stage .evidence-card { width: min(100%, 26rem); }
+  .display-grid { flex: none; container-type: normal; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); }
+  .display-grid .evidence-card { width: auto; }
+  .display-podium .podium-step[data-place='1'] .podium-block { height: 6rem; }
+  .display-podium .podium-step[data-place='2'] .podium-block { height: 4rem; }
+  .display-podium .podium-step[data-place='3'] .podium-block { height: 3rem; }
+  /* Over the page, not just its first screen, and scrolling itself when the card is taller than the window. */
+  .display-paused { position: fixed; overflow-y: auto; justify-content: safe center; padding: var(--space-3); }
+}

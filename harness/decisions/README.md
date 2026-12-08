@@ -59,3 +59,4 @@ implementation detail — that belongs in code comments.
 | [0031](0031-stroke-safety-limit-one-megabyte.md) | The stroke safety limit is 1 MB, set by memory, not storage | accepted |
 | [0032](0032-second-playtest-changes.md) | Second playtest: pink ink, TV without a seat, read-aloud card, host removes anyone, reshow QR, leave at the end | accepted |
 | [0033](0033-remove-scrubs-only-for-faker.md) | Removing a player scrubs the round only if they are the faker (amends 0032 item 5) | accepted |
+| [0034](0034-draw-screen-pinch-off-canvas.md) | "No zooming while drawing" means on the canvas; the rest of the draw screen can pinch and scroll when it does not fit | accepted |

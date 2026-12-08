@@ -472,6 +472,66 @@ npm run test:e2e                  # playwright test
   join form, and the host's Play again still works. A second test removes
   the connected faker mid-draw (a new room until the faker is not the
   host) and every other phone shows the scrubbed screen.
+- **Zoom and blank screens (stage 14.9)**, `test/e2e/zoom.spec.ts` with
+  `test/e2e/zoom-helpers.ts`: `ZOOM_SIZES` are the CSS viewports of
+  1366×768, 1920×1080 and 1280×800 screens at 150–500% browser or page
+  zoom (911×512 down to 256×160). `reachProblem` asks whether a person
+  could get an element on screen: at least 60% of it (or half the
+  viewport) inside the viewport and every clipping ancestor, a point of it
+  not painted over (3×3 probe), else it wheels the page or the scroller
+  under the pointer toward it; a wheel never moves an `overflow: hidden`
+  box, so clipped content fails as it did for players. `pinchBlockers`
+  lists every box outside the draw canvas whose `touch-action` (or an
+  ancestor's) leaves out pinch-zoom; headless Chromium cannot dispatch a
+  touch pinch (`Input.synthesizePinchGesture` with touch leaves
+  `visualViewport.scale` at 1; with mouse it zooms but ignores
+  `touch-action`), so the rule is checked instead. Test 1: landing, join
+  form and display lobby in a laptop and a touch-tablet context, the host
+  lobby and code dialog. Test 2: four agents (one a 1366×768 laptop
+  context) and a laptop display; the laptop, a phone or the host's page,
+  and the display swept in lobby, briefing (held), draw (plus the rules
+  sheet, the code dialog, the host menu, and a reload straight into the
+  draw at 273×153), slideshow, browse, unmask (the three smallest sizes:
+  a 5 s beat), guess (faker and agent), judging, results (held), scrubbed,
+  pause and final. Against the unfixed CSS it failed on the display in
+  every phase at 683×384 and below ("only 13–36% on screen, and scrolling
+  does not move it"), Done and Undo on the draw screen at 341×192 and
+  below, and the slideshow and browse cards (0 px) at 273×153.
+  `ZOOM_SHOTS=<dir>` saves a screenshot of each failing check.
+  `test/e2e/zoom-recovery.spec.ts`: a touch tablet's envelope hold
+  (CDP `Input.dispatchTouchEvent`) still opens and stays open with
+  `touch-action: pinch-zoom`, briefing and draw have no pinch blockers and
+  the canvas is `none`; during the draw (review round 2) an init script's
+  record of live `gesture*` / `touch*` listeners (Playwright's own injected
+  ones skipped) holds no `gesture*` listener and no non-passive
+  `touchstart` / `touchmove` on window, document, html or body (WebKit's
+  document-level `gesturestart` cancel blocks pinch page-wide whatever
+  `touch-action` says; Chromium never fires it), the canvas keeps its
+  non-passive touch guards and its `gesturestart` / `gesturechange`
+  guards, and hand-dispatched `gesturestart` is cancelled on the canvas
+  and not on the top row or the document (with the old document listener
+  in `useDrawLock` it fails: `"on": "document", "type": "gesturestart"`); every `/assets/*.js` answered 404 (a stale shell)
+  shows the "didn't load" notice within 5 s and its Reload recovers once
+  the asset is back, emptying the caches online and not offline
+  (`context.setOffline`; an init script counts `caches.delete` calls in
+  localStorage, since the service worker's activate step deletes foreign
+  caches by itself); a bundle delayed 12 s never shows a notice and boots;
+  a bundle held forever shows "Still loading…" only after `BOOT_STALL_MS`
+  (30 s), never "didn't load", and its Reload deletes no cache; a `state`
+  frame with `players: null` (through `routeWebSocket`) shows the crash
+  notice, whose "Back to the start" reaches the landing and whose Reload
+  empties the caches online only.
+  Each failed against the unfixed client; review round 1's slow-load and
+  offline checks failed against round 0's watchdog and crash Reload ("no
+  notice 10275 ms into a slow load", "offline, the crash Reload keeps the
+  caches"). `zoom.spec.ts` also sweeps the phone's draw screen at 360×300
+  and 380×250 (Done reachable by scrolling), and `DRAW_SWEEP` gains
+  400×360, which fits without scrolling once short windows under 401 px
+  wide get the tight-gap portrait rules. After 14.9
+  (2026-12-07): `npm run check` exit 0 (unit 50 files / 608 tests, DO 14
+  files / 101 tests, plan 191 stages); full E2E 41 passed in 13.3 min,
+  `zoom.spec.ts` about 4 min of it. After review round 1 (2026-12-08):
+  `npm run check` exit 0 (same counts); full E2E 42 passed in 13.9 min.
 - **Screenshots:** `SKETCHY_SHOTS=<dir> npx playwright test test/e2e/round.spec.ts test/e2e/draw-layout.spec.ts` (and `results.spec.ts` for unmask, guess, judging, results and the podium; the three `fairness-*.spec.ts` for the pause, scrubbed, host menu, claim and on-deck screens; `narrator.spec.ts` and `rules.spec.ts` for the toggle, the rules sheet on every screen and the 320 px header; `display.spec.ts` for the display at 1920×1080 in every phase plus the phone landing and lobby; `tools.spec.ts` for the short-landscape tools button)
   writes phone-size light and dark screenshots of the briefing, held
   envelope, draw (portrait, landscape, reconnecting) and waiting screens there (`shot`); without the variable

@@ -28,7 +28,7 @@
 /* ---- the card: an evidence photo with its artist's tag ---- */
 
 .evidence-stage { position: relative; }
-.evidence-swipe { touch-action: pan-y; }
+.evidence-swipe { touch-action: pan-y pinch-zoom; }
 
 .evidence-card {
   display: flex;
@@ -92,7 +92,7 @@
   font: inherit;
   color: inherit;
 }
-.evidence-pic-vote { cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.evidence-pic-vote { cursor: pointer; touch-action: pan-y pinch-zoom; -webkit-tap-highlight-color: transparent; }
 .evidence-pic-vote:focus-visible { outline: 4px solid var(--focus); outline-offset: -4px; }
 .evidence-pic-vote[aria-pressed='true'] { box-shadow: inset 0 0 0 5px var(--accent); }
 .evidence-pic-hint {
@@ -243,7 +243,7 @@
  * height available, the category, countdown and vote column on the right.
  * The layout wrapper dissolves so its two columns join the screen's grid.
  */
-@media (orientation: landscape) and (max-height: 540px) {
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 401px) {
   .screen:has(.evidence-screen) { max-width: none; padding-top: max(var(--space-2), env(safe-area-inset-top)); gap: var(--space-2); }
   /* The app header folds into the floating tools button here (polish.css, O-18/O-20). */
   /* Doubled class: styles.css's `.stack` comes later in the cascade (imports are hoisted). */
@@ -269,5 +269,5 @@
   .evidence-name { font-size: var(--text-md); }
   .evidence-foot { min-height: 2.25rem; padding-block: 0.15rem; }
   /* Room for the tag (2.5rem), the chips (2.25rem), the nav or progress (3rem), borders and padding: 10.5rem. */
-  .evidence-card { width: min(100%, calc((100dvh - 10.5rem) * 4 / 3)); }
+  .evidence-card { width: min(100%, max(12rem, calc((100dvh - 10.5rem) * 4 / 3))); }
 }

@@ -77,6 +77,10 @@
   border-bottom: 2px solid var(--line);
   z-index: 1;
 }
+/* 14.9: a window this short (a laptop at 500% zoom) has no room for a pinned header; it scrolls away with the rest. */
+@media (max-height: 300px) {
+  .rules-dialog-head { position: static; }
+}
 .rules-body { gap: var(--space-4); }
 .rules-body p { margin: 0; }
 .rules-section { gap: var(--space-2); }
@@ -103,7 +107,7 @@
  * button's width free for it (test/e2e/tools.spec.ts checks nothing overlaps).
  */
 .tools-toggle { display: none; }
-@media (orientation: landscape) and (max-height: 540px) {
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 401px) {
   .screen:has(.draw-screen, .evidence-screen, .review-screen) {
     --pad-l: max(var(--space-4), env(safe-area-inset-left));
     --pad-r: max(var(--space-4), env(safe-area-inset-right));
@@ -173,7 +177,7 @@
     background: var(--accent-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1b3a' stroke-width='2.4' stroke-linejoin='round'%3E%3Cpath d='M3 6h6l2 2h10v11H3z'/%3E%3C/svg%3E") center / 62% no-repeat;
   }
 }
-@media (max-width: 480px), (orientation: landscape) and (max-height: 540px) {
+@media (max-width: 480px), (orientation: landscape) and (max-height: 540px) and (min-width: 401px) {
   :is(.draw-top, .evidence-top) .countdown { flex: none; }
   :is(.draw-top, .evidence-top) .category-name { font-size: var(--text-md); }
   :is(.draw-top, .evidence-top) .category-label {
@@ -186,7 +190,7 @@
   }
 }
 /* The tightest rows (a 320-wide phone's draw screen; a short landscape phone's top rows, beside the tools button) give the category two lines' room: a tighter badge with no label tab, and a smaller countdown. */
-@media (max-width: 340px), (orientation: landscape) and (max-height: 540px) {
+@media (max-width: 340px), (orientation: landscape) and (max-height: 540px) and (min-width: 401px) {
   :is(.draw-top, .evidence-top) .category-badge { gap: var(--space-1); padding-right: var(--space-2); }
   :is(.draw-top, .evidence-top) .category-name { font-size: var(--text-sm); }
   /* The label steps aside (still read out), leaving the pill to the name. */
@@ -225,7 +229,7 @@
 .tag-code:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .code-dialog { width: min(calc(100vw - 2 * var(--space-4)), 24rem); overflow: auto; }
 .code-dialog-body { align-items: stretch; }
-@media (orientation: landscape) and (max-height: 540px) {
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 401px) {
   /* A short landscape phone: the QR shrinks to fit the height. */
   .code-dialog .qr svg { width: min(176px, 40dvh); height: auto; }
 }

@@ -36,17 +36,17 @@ function sessionStore(): KeyValueStorage | null {
 /** Refusals that mean the drawing did not land and can be sent again. */
 const RETRYABLE = new Set(['too_large', 'bad_strokes', 'bad_message']);
 
-/** No page scroll, overscroll bounce or iOS pinch while the canvas is up (8.4). */
+/**
+ * No page scroll or overscroll bounce while the canvas is up (8.4). Pinch
+ * is blocked on the canvas alone (DrawCanvas); decision 0034 keeps it
+ * working everywhere else, so no listener here may cancel WebKit's
+ * document-wide `gesturestart`: that stranded an iPad arriving zoomed in.
+ */
 function useDrawLock(): void {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add('draw-lock');
-    const noGesture = (e: Event) => e.preventDefault();
-    document.addEventListener('gesturestart', noGesture);
-    return () => {
-      root.classList.remove('draw-lock');
-      document.removeEventListener('gesturestart', noGesture);
-    };
+    return () => root.classList.remove('draw-lock');
   }, []);
 }
 

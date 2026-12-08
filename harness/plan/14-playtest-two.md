@@ -18,6 +18,8 @@ Findings from the second family game (2026-12-06), decided in 0032.
   - `14.7` done: Leave the room from the final results, designed into the layout, returning to the landing page (0032 item 7)
     "Leave this mission" paired with Play again / the wait notice; `RoomConnection.leave` forgets the token and closes with 1000.
   - `14.8` todo: Owner's: next family game on the deployed build
+  - `14.9` done: A zoomed-in screen never goes blank or gets stuck: browser zoom on a laptop and pinch or page zoom on a tablet, on every screen (owner report 2026-12-07)
+    Reproduced: browser zoom shrinks the CSS viewport (1366×768 at 200–500% = 683×384 … 273×153), and the display's fixed one-viewport TV layout (`overflow: hidden`) then showed only a sliver of the headline in every phase, with no scroll: blank. It now turns into a scrolling one-column page below 800×480. Also at 400–500%: the draw screen clipped Done and the canvas to 0 (the column now has a `min-content` floor and the screen scrolls past it), and every short-landscape layout's 17rem side column left cards 0 px wide (those layouts now need ≥ 401 px width). Pinch: only the draw canvas refuses one now (was the whole draw screen, the envelopes, the evidence swipe). Never blank either way: a crash boundary (`CrashBoundary`) and index.html's boot watchdog (script failed to load, or DOMContentLoaded without the app starting → "didn't load" with a Reload that drops the service worker and its cache when online; a load still running after 30 s → "Still loading…" with a plain reload). Review round 1: slow loads waited out, offline Reloads keep the cache, 400×360 tightened to fit. Review round 2: `useDrawLock`'s document-level `gesturestart` cancel (WebKit: blocks pinch page-wide) removed; the canvas cancels `gesturestart`/`gesturechange` on itself only. `test/e2e/zoom.spec.ts`, `zoom-recovery.spec.ts`; O-29.
 
 **Verification.** Unit leg: palette constants; removal of a connected
 player in the reducer (refused for self, refused for non-host; every wait
@@ -27,4 +29,7 @@ reinstate it. E2E leg: the name screen's "Show on a TV" opens `/display/<code>`
 without creating a player; the read-aloud button is present with the same
 markup for faker and non-faker; the host removes a connected player mid-draw
 and the round moves on; tapping the room code mid-round shows the code and
-the join QR, the same for every player. 14.8 is the owner's and never simulated.
+the join QR, the same for every player; (14.9) every phase on a laptop player, a
+phone player and the display reachable at browser-zoom viewports, pinch allowed
+everywhere but the canvas, a failed script load and a render crash never blank.
+14.8 is the owner's and never simulated.

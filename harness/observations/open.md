@@ -1,6 +1,6 @@
 # Open observations
 
-Next free id: **O-29**.
+Next free id: **O-30**.
 
 ### O-02 — Slideshow could replay each drawing being drawn
 **Spotted:** 2026-11-22, stage 0.7
@@ -161,3 +161,19 @@ gained the `kick` effect's bookkeeping (`wc -l` shows both just over 400).
 change, out of phase 14's scope. Candidates: the identity/rejoin-as
 handling out of `RoomConnection`, the effect loop of `RoomDO.step` into a
 helper next to `room-sockets.ts`.
+
+### O-29 — No stated browser floor; an older tablet may not run the app
+**Spotted:** 2026-12-07, phase 14 (stage 14.9)
+**Why it matters:** the owner's tablet showed a blank page on its first
+load and on every load after. Stage 14.9 found and fixed the zoom causes,
+and a page that fails to start now shows a notice instead of nothing, but
+nothing states which browsers Sketchy supports: `vite.config.ts` sets no
+`build.target`, the client calls `Array.prototype.at` (`results-model.ts`,
+`picker.ts`; Safari 15.4+), and the CSS leans on `dvh`, `:has()` (Safari
+15.4+) and container query units (Safari 16+). An iPad stuck on iPadOS 15.x
+or older would now get the boot notice or the crash notice rather than a
+game.
+**Not doing yet because:** unconfirmed which device and browser version the
+tablet was; the owner can read it off the tablet (Settings → General →
+About) before anyone lowers the build target or adds fallbacks.
+

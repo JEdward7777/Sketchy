@@ -30,6 +30,8 @@ export const DRAW_SWEEP: readonly { width: number; height: number }[] = [
   { width: 480, height: 420 },
   { width: 481, height: 420 },
   { width: 481, height: 540 },
+  // a short window under 401 px wide: the portrait column with tight gaps (14.9)
+  { width: 400, height: 360 },
   // short landscape phones
   { width: 568, height: 320 },
   { width: 640, height: 360 },

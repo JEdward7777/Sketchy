@@ -19,10 +19,90 @@
     <style>
       html, body { background: #fff8ec; }
       @media (prefers-color-scheme: dark) { html, body { background: #1b1840; } }
+      #boot-fail { font-family: system-ui, sans-serif; max-width: 24rem; margin: 3rem auto; padding: 0 1rem; text-align: center; color: #1d1b3a; }
+      #boot-fail[hidden] { display: none; }
+      #boot-fail:not([data-kind='failed']) .boot-failed, #boot-fail:not([data-kind='slow']) .boot-slow { display: none; }
+      .boot-fail-title { font-size: 1.5rem; font-weight: 900; }
+      #boot-reload { font: inherit; font-weight: 800; min-height: 44px; padding: 0 1.5rem; border-radius: 999px; border: 3px solid currentColor; background: #ff4f5e; color: #1d1b3a; }
+      @media (prefers-color-scheme: dark) { #boot-fail { color: #fff8ec; } }
     </style>
+    <!--
+      Stage 14.9, the boot watchdog: if the app's script never starts (a missing
+      or stale asset, a browser too old for it), the page would stay blank on
+      every load. #boot-fail shows "didn't load" when the script fails to load,
+      or when DOMContentLoaded has fired (a deferred module script runs before
+      it) without main.tsx calling sketchyBooted(). A slow download is not a
+      failure: at BOOT_CHECK_MS the watchdog waits for DOMContentLoaded instead,
+      and only after BOOT_STALL_MS still without it does
+      it say "Still loading…", with a plain reload. The failure's Reload drops
+      the service worker and its cache first, but only when online, so it never
+      destroys the offline shell. In <head>, before the app's script, so it
+      sees that script fail.
+    -->
+    <script>
+      (function () {
+        var BOOT_CHECK_MS = 10000;
+        var BOOT_STALL_MS = 30000;
+        var booted = false;
+        // readyState is already 'interactive' while a deferred module script downloads; DOMContentLoaded waits for it to run.
+        var parsed = false;
+        document.addEventListener('DOMContentLoaded', function () { parsed = true; });
+        function box() { return document.getElementById('boot-fail'); }
+        function show(kind) {
+          if (booted) return;
+          if (!box()) return document.addEventListener('DOMContentLoaded', function () { show(kind); });
+          // A failure is final; a stall may still turn into one.
+          if (box().dataset.kind === 'failed') return;
+          box().dataset.kind = kind;
+          box().hidden = false;
+        }
+        function check() {
+          if (!parsed) document.addEventListener('DOMContentLoaded', check);
+          else show('failed');
+        }
+        var checkTimer = setTimeout(check, BOOT_CHECK_MS);
+        var stallTimer = setTimeout(function () {
+          if (!parsed) show('slow');
+        }, BOOT_STALL_MS);
+        window.sketchyBooted = function () {
+          booted = true;
+          clearTimeout(checkTimer);
+          clearTimeout(stallTimer);
+          if (box()) box().hidden = true;
+        };
+        // A script that fails to load fires `error` on its element, which does not bubble: listen in the capture phase.
+        window.addEventListener('error', function (e) {
+          if (e.target && e.target.tagName === 'SCRIPT') show('failed');
+        }, true);
+        document.addEventListener('click', function (e) {
+          if (!e.target || e.target.id !== 'boot-reload') return;
+          var done = function () { location.reload(); };
+          if (!box() || box().dataset.kind !== 'failed' || !navigator.onLine) return done();
+          try {
+            var sw = navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }) : Promise.resolve();
+            var cs = window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }) : Promise.resolve();
+            Promise.all([sw, cs]).then(done, done);
+          } catch (err) {
+            done();
+          }
+        });
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <!-- Stage 14.9: shown only by the boot watchdog in <head>. -->
+    <div id="boot-fail" hidden>
+      <div class="boot-failed">
+        <p class="boot-fail-title">Sketchy didn't load</p>
+        <p>Check your connection, then reload. If it keeps happening, update your browser.</p>
+      </div>
+      <div class="boot-slow">
+        <p class="boot-fail-title">Still loading…</p>
+        <p>The connection is slow. Keep waiting, or reload.</p>
+      </div>
+      <button id="boot-reload" type="button">Reload</button>
+    </div>
     <script type="module" src="/main.tsx"></script>
   </body>
 </html>

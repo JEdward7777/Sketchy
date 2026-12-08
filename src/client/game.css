@@ -99,7 +99,8 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
-  touch-action: none;
+  /* A two-finger pinch still zooms (14.9); one finger never pans, so the hold is never cancelled. */
+  touch-action: pinch-zoom;
   perspective: 900px;
 }
 .envelope:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: var(--radius-md); }
@@ -278,15 +279,22 @@ html.draw-lock body {
  * 8.4: the draw screen is exactly one viewport tall and never scrolls, so
  * the column is a fixed-height flex stack: header, banner, top row and
  * tools keep their size and the canvas takes what is left, fitted 4:3
- * inside it with container units. Done therefore stays on screen at any
- * height, with or without the reconnect banner.
+ * inside it with container units. Done therefore stays on screen at every
+ * phone and tablet size, with or without the reconnect banner.
+ *
+ * 14.9: a window too short for even the smallest canvas and the tools (a
+ * laptop zoomed to 400%+, 341×192 CSS px) used to clip Done and the canvas
+ * to nothing. The column now has a floor (`min-height: min-content` below)
+ * and the screen scrolls past it instead; at every size the column fits,
+ * there is nothing to scroll, so 8.4 holds.
  */
 html.draw-lock .screen {
   /* 100vh first for browsers without dynamic viewport units. */
   height: 100vh;
   height: 100dvh;
   min-height: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   gap: var(--space-3);
   padding-top: max(var(--space-3), env(safe-area-inset-top));
   padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
@@ -294,12 +302,17 @@ html.draw-lock .screen {
 
 .draw-screen {
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: min-content;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  /* 8.4: no pinch or pan anywhere on the draw screen; taps still work. */
-  touch-action: none;
+  /*
+   * 8.4 keeps the canvas itself from panning or zooming (`.draw-canvas`).
+   * Everywhere else a pinch still works (14.9): a tablet zoomed in on an
+   * earlier screen was stranded when the whole draw screen refused it.
+   * No double-tap zoom, so quick taps on the tools stay taps.
+   */
+  touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -331,7 +344,8 @@ html.draw-lock .screen {
 
 .draw-main {
   flex: 1 1 auto;
-  min-height: 0;
+  /* The tools and the canvas's floor (14.9): never squeezed below them, so the screen scrolls instead of clipping Done. */
+  min-height: min-content;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -357,7 +371,7 @@ html.draw-lock .screen {
 .draw-main .draw-tools { flex: none; }
 
 /* Short landscape phones: tools beside the canvas, no app header row, the full width. */
-@media (orientation: landscape) and (max-height: 540px) {
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 401px) {
   html.draw-lock .screen {
     max-width: none;
     gap: var(--space-2);
@@ -372,6 +386,13 @@ html.draw-lock .screen {
   .draw-main .draw-tools { width: 17rem; justify-content: center; }
   .draw-main .swatches { grid-template-columns: repeat(5, 1fr); } /* nine inks: two rows, 5 + 4 */
 }
+/*
+ * 14.9: every short-landscape layout (here and in evidence, results,
+ * polish and fairness.css) also needs at least 401 px of width. Narrower
+ * than that (a laptop at 400–500% zoom, 341×192 or 273×153 CSS px; no
+ * phone in landscape is) its 17rem side column left the canvas and the
+ * cards 0 px wide, so such a window gets the portrait column and scrolls.
+ */
 
 .draw-tools { display: flex; flex-direction: column; gap: var(--space-2); }
 /* Two classes: styles.css's `.row { flex-wrap: wrap }` loads later and would otherwise win, wrapping Done or Eraser onto a row of its own. */
@@ -445,7 +466,7 @@ html.draw-lock .screen {
   .btn.read-aloud-top { display: inline-grid; }
   .btn.read-aloud-tools { display: none; }
 }
-@media (max-width: 359px), (orientation: landscape) and (max-height: 540px) {
+@media (max-width: 359px), (orientation: landscape) and (max-height: 540px) and (min-width: 401px) {
   .draw-tools .tool-row { gap: var(--space-1); }
   .draw-tools .tool-row .btn:not(.icon-btn) { padding-inline: var(--space-2); }
 }
@@ -454,8 +475,10 @@ html.draw-lock .screen {
  * half) keeps the portrait column, whose rows and the canvas's 5rem minimum
  * need more than 360 px: the column's gaps tighten so the Undo / Done row
  * stays on screen (it was clipped at 360×360 and 340×340; draw-sweep.ts).
+ * Short landscape windows under 401 px wide get the portrait column too
+ * (14.9, above), so they tighten the same way (400×360 was 36 px short).
  */
-@media (orientation: portrait) and (max-height: 400px) {
+@media (orientation: portrait) and (max-height: 400px), (max-height: 400px) and (max-width: 400px) {
   html.draw-lock .screen {
     gap: var(--space-1);
     /* Still clear of a notch or home indicator (viewport-fit=cover). */
