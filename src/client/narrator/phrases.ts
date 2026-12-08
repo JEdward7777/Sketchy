@@ -13,8 +13,6 @@
 
 /** What a line may mention. Every field comes from `PublicState` (picker.ts). */
 export interface LineVars {
-  /** A seated agent's public name, picked at random (briefing). */
-  readonly agent: string;
   readonly category: string;
   /** A whole number of seconds, written as digits for the speech engine. */
   readonly seconds: string;
@@ -35,14 +33,14 @@ export const BANKS = {
   gameStart: [
     () => `Mission is a go. Agents, check your envelopes.`,
     () => `Welcome to the operation, agents. Your first briefing is on the table.`,
-    (v) => `The game is afoot. Agent ${v.agent}, your briefing is classified.`,
+    () => `The game is afoot, agents. Your briefings are classified.`,
     () => `Case files open. Somebody here is not who they seem.`,
     () => `Operation Sketchy is live. Trust your pencils. Trust nobody else.`,
     () => `Agents, assemble. One of you is faking it.`,
   ],
   briefing: [
     (v) => `New briefing, agents. The category is ${v.category}.`,
-    (v) => `Agent ${v.agent}, your briefing is classified. Category: ${v.category}.`,
+    (v) => `Briefings are classified, agents. Category: ${v.category}.`,
     (v) => `Fresh envelopes are out. Tonight's category: ${v.category}.`,
     (v) => `Read your orders. The category is ${v.category}. Straight faces, please.`,
     (v) => `Envelopes up. Category: ${v.category}. Someone is about to wing it.`,

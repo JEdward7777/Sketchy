@@ -89,7 +89,7 @@ describe('PhrasePicker (12.1.1 no-repeat shuffle)', () => {
   });
 
   it('every bank has variety, and every line finishes well inside the server cap', () => {
-    const vars = { agent: 'Maximiliana Smith', category: 'Things at the beach', seconds: '120', faker: 'Maximiliana Smith', guess: 'x'.repeat(40), word: 'photosynthesis', leader: 'Ana, Kai and Maya', points: '12 points' };
+    const vars = { category: 'Things at the beach', seconds: '120', faker: 'Maximiliana Smith', guess: 'x'.repeat(40), word: 'photosynthesis', leader: 'Ana, Kai and Maya', points: '12 points' };
     for (const [name, lines] of Object.entries(BANKS)) {
       expect(lines.length, name).toBeGreaterThanOrEqual(3);
       for (const line of lines) {

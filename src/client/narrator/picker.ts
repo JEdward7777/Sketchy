@@ -68,11 +68,6 @@ export class PhrasePicker {
     return i;
   }
 
-  /** One of `items`, uniformly. */
-  any<T>(items: readonly T[]): T | undefined {
-    return items[Math.floor(this.random() * items.length)];
-  }
-
   private shuffled(n: number): number[] {
     const a = Array.from({ length: n }, (_, i) => i);
     for (let i = n - 1; i > 0; i--) {
@@ -175,7 +170,6 @@ export function fakerCaught(state: PublicState): boolean {
 /** Every value a line may use, from the public state alone. */
 function vars(state: PublicState, picker: PhrasePicker): LineVars {
   const round = state.round;
-  const seated = state.players.filter((p) => !p.removed && (round ? round.roster.includes(p.id) : true));
   const lead = leaders(state);
   const t = timers(state);
   const secondsFor = (): number => {
@@ -189,7 +183,6 @@ function vars(state: PublicState, picker: PhrasePicker): LineVars {
     }
   };
   return {
-    agent: picker.any(seated)?.name ?? 'Smith',
     category: round?.category ?? 'classified',
     seconds: String(Math.round(secondsFor())),
     // The faker only once the room has made it public (unmask on).
