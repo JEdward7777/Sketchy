@@ -45,7 +45,7 @@ export const BANKS = {
     (v) => `Read your orders. The category is ${v.category}. Straight faces, please.`,
     (v) => `Envelopes up. Category: ${v.category}. Someone is about to wing it.`,
     (v) => `Briefing time. ${v.category} is the category, and secrecy is the policy.`,
-    (v) => `Psst. The category is ${v.category}. The rest is eyes only.`,
+    (v) => `Lean in, agents. The category is ${v.category}. The rest is eyes only.`,
   ],
   drawStart: [
     (v) => `Draw now. ${v.seconds} seconds on the clock.`,
